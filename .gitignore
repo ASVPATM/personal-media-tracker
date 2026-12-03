@@ -48,3 +48,6 @@ settings_ui_and_size_example.png
 .project-flow/
 /project-flow.toml
 project-change-handoff-*.md
+.localdev/runtime/
+.localdev/usage.json
+*.pyc

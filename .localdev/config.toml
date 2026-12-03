@@ -1,0 +1,65 @@
+schema_version = 2
+integration_branch = "ai/integration"
+base_branch = "main"
+auto_integrate = true
+max_repair_rounds = 2
+
+[execution]
+max_attempts = 2
+fallback = true
+request_timeout_seconds = 180
+planner_timeout_seconds = 120
+planner_repair_timeout_seconds = 45
+reviewer_timeout_seconds = 120
+task_timeout_seconds = 900
+
+[prepare]
+commands = []
+timeout_seconds = 600
+
+[context]
+planner_chars = 150000
+worker_chars = 70000
+reviewer_chars = 120000
+max_file_chars = 100000
+
+[paths]
+stable_docs = [
+  "AGENTS.md",
+  "README.md",
+]
+deny = [
+  ".git", ".venv", "venv", "node_modules", ".env", ".env.*",
+  "*.pem", "*.key", "*.p12", "*.pfx", "*credentials*", "*secret*",
+  "dist", "build", "__pycache__",
+]
+
+[tests]
+quick = []
+full = []
+timeout_seconds = 600
+allowed_executables = [
+  "python", "python3", "uv", "pytest", "ruff", "npm", "pnpm", "yarn",
+  "cargo", "go", "make",
+]
+
+[tests.env]
+
+
+[ui_style]
+enabled = true
+profile = "abe"
+version = "1.2.0"
+file = ".localdev/ui-style.md"
+compact_file = ".localdev/ui-style-compact.md"
+sha256 = "ad45adfb3de8bbf20b33ef934c2ac82984e3e9ad57074b31c76930bfca69b07c"
+compact_sha256 = "45df2680e9d775fe52ebce6ad1ea72ef706dd4475a96c84c4cfdee5e49c24d43"
+agent_sha256 = "791b39854f4ac4171666403d27d8096c799c91a0f2357fc05bca0cef3fb7435c"
+
+[workflow_profile]
+enabled = true
+profile = "abe"
+version = "1.1.0"
+file = ".localdev/workflow-profile.md"
+sha256 = "8099de4a8a16729d2ddd14f22470f359dc6443b5dbd547dc53af91dfd22ff218"
+agent_sha256 = "3b17dc0cafc96487ef29c72293b55fba2c020daaa657f125e95e622d044826eb"

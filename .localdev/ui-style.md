@@ -1,0 +1,27 @@
+# Abe's UI preferences
+
+Version 1.2.0. Apply when planning, building, or reviewing a user interface. These are preferences, not a theme or feature specification. Current user instructions, project requirements, accessibility, and established product conventions take precedence. Resolve ordinary design choices independently. Do not add unnecessary UI or redesign unrelated surfaces.
+
+Aim for an interface where useful content and the next action are easy to find, with compact, coherent supporting controls. Spend space on the work, media, or information the user came for.
+
+## Patterns to avoid
+
+- **Interface furniture that crowds out content.** Avoid tall headers, oversized navigation, empty bars, unnecessary wrappers, and whole rows for tiny controls. Group related fields/actions; align headings, icons, and sibling controls. Use adjacent sections when helpful, then reflow on narrow screens. Remove wasted structure before shrinking text or targets.
+- **Explanations everywhere.** Avoid repeated subtitles, slogans, redundant labels, raw IDs, jargon, vague warnings, and long caveats on every item. State what happened, its consequence, and the next action. Distinguish blockers from informational limitations. Keep quick surfaces focused on the useful reading/action; put detailed recovery in Settings or contextual diagnostics. Omit irrelevant unsupported options from routine views without hiding a requested feature's blocker.
+- **Hiding the useful part or expanding everything.** Avoid default-expanded previews, nested accordion walls, and secondary text that displaces the task. Keep essential facts and frequent actions visible. Choose inline detail, a popover, dialog, side panel, or page to suit the content. Substantial settings need not be a popup.
+- **Fragmented navigation and repeated actions.** Avoid duplicate destinations, unhelpful links, and equivalent controls. Consolidate actions where behavior stays clear and complete; use consistent plain names. Show actions that apply to the current state, with observable results. An inert retry button is not recovery. Keep secondary controls in their logical home.
+- **Inconsistent or shifting surfaces.** Avoid differing toolbars, icon sizes, spacing, and interactions for equivalent features. Keep tabs and frequent actions predictable as details change. Long auxiliary lists can use a bounded related area. Do not enforce fixed sizes at the cost of empty space, clipping, or responsiveness.
+- **Decoration that competes with content.** Avoid loud permanent borders, oversized badges, poor artwork crops, mismatched overlays, and a little box behind every text fragment. Glass, transparency, artwork tints, and subtle depth are welcome when coherent and readable. Respect the chosen theme; avoid unexplained fixed tints. Motion should earn its place.
+- **Unreliable interaction and motion.** Avoid lost focus, full-page refreshes for small edits, lost scroll/filter state, unexpected reordering, overlapping controls, and unclear targets. Opening a quick utility should not raise unrelated windows or steal the user's context. Preserve keyboard access and outside-click delivery. Hover menus/effects should enter and dismiss reliably. Avoid flashes and opening lag; respect reduced motion.
+- **Editing that loses context.** Avoid sprawling replacement editors, distant save/cancel, or returning to the wrong page. Keep editing recognizable, preserve position, and offer clear cancel/back. Disable unchanged saves. Prevent predictable errors and explain validation beside the field.
+- **Invisible or misleading work.** Show honest progress near the action, with a stage/count when useful. Keep independent fields' loading, current, stale, and unavailable states distinct. A brief measuring state is acceptable; fake immediacy is not. Quiet completed progress while retaining results. Use proportionate cues and actionable failures; activity colors should describe the measured quantity, not imply unsupported health or danger claims.
+
+## Keep the intent flexible
+
+Reduce **unnecessary** scrolling, not all scrolling. Long content and mobile layouts need room. Do not force one viewport, clip information, or hide essential actions. Keep readable labels, usable targets, keyboard access, visible focus, and touch alternatives to hover. Dialogs should not scroll the background; ordinary content should not trap scrolling.
+
+Preserve functionality, checks, data, and meaningful uncertainty when simplifying presentation. A short status with accessible details cannot replace behavior or make uncertainty look verified. Feature retirement requires a product decision; when requested, reconcile stored choices and downstream behavior, preserving their effective meaning where possible.
+
+Palette, fonts, button shape, radius, framework, and visual genre remain project choices. No mandatory theme, accent, sidebar, grid, glass, or personalization setting. Keep contrast and states clear; color alone must not carry critical meaning. Give imagery room in media products and working content priority elsewhere. Fades may soften previews only when complete content remains accessible.
+
+Check representative rendered states: populated/empty, long content, narrow layouts, supported themes/languages, keyboard/touch, editing, and loading/errors. Check difficult translucent backgrounds and opening/closing transitions. Judge usefulness, not conformity to a previous app. Later explicit feedback supersedes earlier experiments; screenshots alone do not imply approval.
