@@ -1,0 +1,96 @@
+{
+  "protocol": 1,
+  "valid_operations": [
+    {
+      "method": "getCapabilities",
+      "payload": {},
+      "expected_fields": ["protocol", "hostKind", "nativeActions", "dialogMode", "supportedOperations"]
+    },
+    {
+      "method": "setWindowAppearance",
+      "payload": {
+        "theme": "dark",
+        "backgroundColor": "#1c2824",
+        "backgroundMode": "adaptive",
+        "backgroundStrength": 24
+      }
+    },
+    {
+      "method": "setApplicationIcon",
+      "payload": {
+        "backgroundColor": "#111010",
+        "textColor": "#24cd09"
+      }
+    },
+    {
+      "method": "saveExport",
+      "payload": {
+        "path": "/api/exports/portable-library.zip"
+      }
+    },
+    {
+      "method": "openExternal",
+      "payload": {
+        "url": "https://github.com/ASVPATM/personal-media-tracker"
+      }
+    },
+    {
+      "method": "revealFolder",
+      "payload": {
+        "kind": "backups"
+      }
+    },
+    {
+      "method": "installPreparedUpdate",
+      "payload": {
+        "updateId": "staged"
+      }
+    }
+  ],
+  "rejected_inputs": [
+    {
+      "method": "setWindowAppearance",
+      "payload": {"backgroundColor": "red"},
+      "error_code": "invalid_color"
+    },
+    {
+      "method": "saveExport",
+      "payload": {"path": "https://attacker.example/api/exports/watch-log.csv"},
+      "error_code": "invalid_export_url"
+    },
+    {
+      "method": "saveExport",
+      "payload": {"path": "/api/entries"},
+      "error_code": "invalid_export_url"
+    },
+    {
+      "method": "openExternal",
+      "payload": {"url": "javascript:alert(1)"},
+      "error_code": "invalid_url"
+    },
+    {
+      "method": "openExternal",
+      "payload": {"url": "file:///etc/passwd"},
+      "error_code": "invalid_url"
+    },
+    {
+      "method": "revealFolder",
+      "payload": {"kind": "/Users/example/Desktop"},
+      "error_code": "invalid_folder"
+    }
+  ],
+  "allowed_host_commands": [
+    "openSettings",
+    "focusSearch",
+    "openQuickAdd",
+    "guardedReload",
+    "guardedQuit",
+    "revealLibrary",
+    "switchWorkspace"
+  ],
+  "rejected_host_commands": [
+    "eval",
+    "runScript",
+    ""
+  ]
+}

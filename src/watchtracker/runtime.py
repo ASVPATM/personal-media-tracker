@@ -18,6 +18,17 @@ def is_packaged() -> bool:
     return bool(getattr(sys, "frozen", False) or os.environ.get("WATCHTRACKER_PACKAGED") == "1")
 
 
+def running_bundle_path() -> Path | None:
+    """Return the enclosing macOS ``.app`` bundle path if known or running from one."""
+    explicit = os.environ.get("WATCHTRACKER_BUNDLE_PATH", "").strip()
+    if explicit:
+        candidate = Path(explicit).expanduser().resolve()
+        if candidate.suffix == ".app":
+            return candidate
+    executable = Path(sys.executable).resolve()
+    return next((parent for parent in executable.parents if parent.suffix == ".app"), None)
+
+
 @dataclass(frozen=True)
 class RuntimePaths:
     data_dir: Path

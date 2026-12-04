@@ -84,6 +84,7 @@
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { min-width: 300px; margin: 0; color: var(--ink); background: var(--bg); line-height: 1.55; overscroll-behavior: none; }
+:root[data-desktop="macos"] { scroll-padding-top: 44px; }
 :root[data-desktop="macos"] body { padding-top: 28px; }
 .native-titlebar-drag { display: none; }
 :root[data-desktop="macos"] .native-titlebar-drag { display: block; }
@@ -116,6 +117,19 @@ body { min-width: 300px; margin: 0; color: var(--ink); background: var(--bg); li
   pointer-events: none;
 }
 :root[data-desktop="macos"] dialog.native-dialog-active[open] { pointer-events: auto; }
+:root[data-desktop="macos"][data-native-host-kind="macos-swift"] .native-titlebar-drag,
+:root[data-native-host-kind="macos-swift"] .native-titlebar-drag {
+  display: none;
+}
+:root[data-desktop="macos"][data-native-host-kind="macos-swift"] dialog[open],
+:root[data-native-host-kind="macos-swift"] dialog[open] {
+  inset: 0;
+  pointer-events: auto;
+}
+:root[data-desktop="macos"][data-native-host-kind="macos-swift"] dialog:not(.detail-window)[open],
+:root[data-native-host-kind="macos-swift"] dialog:not(.detail-window)[open] {
+  max-height: calc(100vh - 96px);
+}
 html:has(dialog[open]) { overflow: hidden; }
 body, h1, h2, h3, p, span, strong, small, dd, dt, td, th { -webkit-user-select: text; user-select: text; }
 button, summary, label, input, select, textarea, .chip, .provider, .poster-fallback { -webkit-user-select: none; user-select: none; }
@@ -294,8 +308,6 @@ textarea { resize: vertical; }
 .duplicate-actions button { margin: .35rem .25rem 0; }
 .duplicate-actions [data-action="open"] { color: var(--ink); background: transparent; border-color: currentColor; }
 .duplicate-actions [data-action="mark_watched"] { color: var(--ink); background: var(--surface); border-color: var(--line); }
-.enrichment-banner { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 var(--space-4); padding: .55rem .6rem .55rem 1rem; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 10px; }
-.enrichment-banner .icon-button { flex: 0 0 auto; width: 2rem; min-width: 2rem; min-height: 2rem; padding: .35rem; }
 
 .library-toolbar { position: sticky; top: .45rem; z-index: 12; margin: 0 0 .7rem; padding: .48rem .62rem; background: color-mix(in srgb, var(--surface-raised) 48%, transparent); border: 1px solid color-mix(in srgb, var(--line) 72%, transparent); border-radius: 15px; box-shadow: 0 8px 24px rgb(25 31 28 / 8%); backdrop-filter: blur(20px) saturate(1.35); }
 .library-toolbar h2 { margin-bottom: 0; font-size: 1.24rem; }

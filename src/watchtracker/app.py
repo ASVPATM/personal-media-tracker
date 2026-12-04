@@ -8,8 +8,10 @@ import os
 import re
 import secrets as secure_tokens
 import socket
+import threading
 import traceback
 import uuid
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -268,6 +270,8 @@ def create_app(
     update_service: UpdateService | None = None,
     integration_registry: ProviderRegistry | None = None,
     migrate: bool = True,
+    stage_callback: Callable[[str], None] | None = None,
+    app_bundle_path: Path | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     settings.require_safe_access_configuration()
@@ -309,7 +313,9 @@ def create_app(
         __version__,
         cache_dir=settings.resolved_cache_dir,
         packaged=settings.packaged,
+        app_bundle_path=app_bundle_path,
     )
+    shutdown_lock = threading.RLock()
     # Account/playback integrations are retired from shipping builds. Explicit
     # registry injection remains for isolated adapter tests; saved records and
     # backup compatibility are retained without contacting those providers.
@@ -630,7 +636,16 @@ def create_app(
             BUILD_MANIFEST.distribution_flavor,
         )
         try:
+            app.state.engine = engine
+            app.state.session_factory = session_factory
+            app.state.settings = settings
+            app.state.metadata = metadata
+            app.state.enrichment = enrichment
+            app.state.updates = updates
+            app.state.shutdown_lock = shutdown_lock
             if migrate:
+                if stage_callback:
+                    stage_callback("migrations")
                 result = upgrade_database(settings)
                 if result.changed:
                     logger.info(
@@ -639,15 +654,14 @@ def create_app(
                         result.current_revision,
                         result.backup_path.name if result.backup_path else "not required",
                     )
-            app.state.engine = engine
-            app.state.session_factory = session_factory
-            app.state.settings = settings
-            app.state.metadata = metadata
-            app.state.enrichment = enrichment
             preferences.migrate_legacy_user_preferences()
             auth.require_server_owner()
+            if stage_callback:
+                stage_callback("taxonomy")
             with session_factory() as session:
                 refresh_catalog_taxonomy(session)
+            if stage_callback:
+                stage_callback("server_ready")
             enrichment.start_verified_if_needed()
             if (
                 settings.release_scheduler_enabled
@@ -1918,6 +1932,10 @@ def create_app(
             "release_check_mode": stored.get("release_check_mode"),
             "sidebar_mode": stored.get("sidebar_mode", "expanded"),
             "navigation_order": stored.get("navigation_order", "standard"),
+            "page_size": stored.get("page_size", 24),
+            "watching_scope": stored.get("watching_scope", "all"),
+            "list_scope": stored.get("list_scope", "own"),
+            "workspace": stored.get("workspace", "screen"),
             "settings_privacy_reminder_dismissed": bool(
                 stored.get("settings_privacy_reminder_dismissed", False)
             ),
@@ -2041,7 +2059,8 @@ def create_app(
     @app.post("/api/backups")
     def create_backup(principal: Principal = Depends(request_principal)):
         require_admin(principal)
-        result = backups.create(user_id=principal.user_id)
+        with shutdown_lock:
+            result = backups.create(user_id=principal.user_id)
         logging.getLogger(__name__).info("Backup created: %s", result.path.name)
         return {
             "status": "created",
@@ -2056,8 +2075,9 @@ def create_app(
         require_admin(principal)
         if settings.access_mode != "server":
             raise HTTPException(409, "Server disaster backups are available in server mode.")
-        result = backups.create_server_snapshot()
-        verification = backups.verify_recovery_archive(result.path)
+        with shutdown_lock:
+            result = backups.create_server_snapshot()
+            verification = backups.verify_recovery_archive(result.path)
         return {
             "status": "created",
             "filename": result.path.name,
@@ -2101,13 +2121,17 @@ def create_app(
             return upload
         await enrichment.close()
         try:
-            result = await asyncio.to_thread(
-                backups.restore_file,
-                file.filename or "database.sqlite3",
-                upload,
-                import_existing=import_existing,
-                expected_sha256=expected_sha256,
-            )
+
+            def _run_restore():
+                with shutdown_lock:
+                    return backups.restore_file(
+                        file.filename or "database.sqlite3",
+                        upload,
+                        import_existing=import_existing,
+                        expected_sha256=expected_sha256,
+                    )
+
+            result = await asyncio.to_thread(_run_restore)
             with session_factory() as session:
                 refresh_catalog_taxonomy(session)
         finally:
@@ -3992,7 +4016,21 @@ def create_app(
     return app
 
 
-app = create_app()
+_default_app: FastAPI | None = None
+
+
+def get_app() -> FastAPI:
+    """Return the lazily constructed default FastAPI application."""
+    global _default_app
+    if _default_app is None:
+        _default_app = create_app()
+    return _default_app
+
+
+def __getattr__(name: str) -> Any:
+    if name == "app":
+        return get_app()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def run() -> None:

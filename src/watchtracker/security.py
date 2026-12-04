@@ -87,8 +87,13 @@ class LocalSecurityMiddleware(BaseHTTPMiddleware):
         self.settings = settings
 
     def _headers(self, response: Response, *, native_loopback: bool = False) -> Response:
+        legacy_pywebview_eval = (
+            self.settings.native_actions
+            and native_loopback
+            and self.settings.native_bridge_transport in {"auto", "pywebview"}
+        )
         response.headers["Content-Security-Policy"] = _content_security_policy(
-            allow_native_bridge=(self.settings.native_actions and native_loopback)
+            allow_native_bridge=legacy_pywebview_eval
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"

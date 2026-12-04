@@ -64,6 +64,10 @@ DEFAULT_PREFERENCES: dict[str, Any] = {
     "release_check_mode": None,
     "sidebar_mode": "expanded",
     "navigation_order": "standard",
+    "page_size": 24,
+    "watching_scope": "all",
+    "list_scope": "own",
+    "workspace": "screen",
     "settings_privacy_reminder_dismissed": False,
     "keyboard_shortcuts": {},
     "credential_storage": "local_secret_file",
@@ -126,6 +130,10 @@ LOCAL_PREFERENCE_KEYS = frozenset(
         "background_image_opacity",
         "background_image_tint",
         "settings_privacy_reminder_dismissed",
+        "page_size",
+        "watching_scope",
+        "list_scope",
+        "workspace",
     }
 )
 ACCOUNT_ONLY_PREFERENCE_KEYS = frozenset({"use_server_metadata_token"})

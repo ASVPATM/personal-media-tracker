@@ -2,6 +2,10 @@ try {
   if (new URLSearchParams(window.location.search).get("desktop") === "macos") {
     document.documentElement.dataset.desktop = "macos";
   }
+  if (typeof window.webkit?.messageHandlers?.pmtHost?.postMessage === "function") {
+    document.documentElement.dataset.nativeHostKind = "macos-swift";
+    document.documentElement.dataset.nativeDialogMode = "browser-modal";
+  }
   const transparency = Number(localStorage.getItem("watchtracker-interface-transparency") ?? 60);
   if (Number.isFinite(transparency)) document.documentElement.style.setProperty("--interface-transparency", `${Math.min(100, Math.max(0, transparency))}%`);
   const theme = localStorage.getItem("watchtracker-theme");

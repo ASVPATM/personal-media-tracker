@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sqlite3
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -194,6 +195,45 @@ def test_programmatic_migration_never_switches_to_inherited_environment(tmp_path
     assert result.current_revision == migration_head(settings)
     assert database_revision(settings.database_url) == result.current_revision
     assert not inherited.exists()
+
+
+def test_current_schema_still_rejects_corrupt_library_pages(settings):
+    upgrade_database(settings)
+    path = settings.resolved_database_path
+    with sqlite3.connect(path) as connection:
+        page_size = connection.execute("PRAGMA page_size").fetchone()[0]
+        root_page = connection.execute(
+            "SELECT rootpage FROM sqlite_master WHERE name = 'catalog_items'"
+        ).fetchone()[0]
+        connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    # Damage a table page while leaving sqlite_master and the schema revision
+    # readable: checking only table names used to incorrectly accept this file.
+    with path.open("r+b") as database:
+        database.seek((root_page - 1) * page_size)
+        database.write(b"\xff")
+    with pytest.raises(RuntimeError, match="SQLite|integrity"):
+        upgrade_database(settings)
+
+
+def test_non_file_database_keeps_revision_detection(settings, monkeypatch):
+    import watchtracker.db as database
+
+    selected = "postgresql://synthetic.invalid/pmt"
+    head = migration_head(settings)
+    inspected = []
+    migrated = []
+
+    def revision(url):
+        inspected.append(url)
+        return head
+
+    monkeypatch.setattr(database, "database_revision", revision)
+    monkeypatch.setattr(database.command, "upgrade", lambda *args: migrated.append(args))
+    result = upgrade_database(settings, selected)
+    assert inspected == [selected]
+    assert result.changed is False
+    assert result.previous_revision == head
+    assert not migrated
 
 
 def test_migrations_work_from_empty_and_previous_revision(tmp_path):
@@ -1053,3 +1093,68 @@ def test_ui_assets_are_build_free_and_accessible_smoke(client):
     assert 'step="0.1"' in html
     assert "@media (max-width: 960px)" in css
     assert not (PROJECT_ROOT / "package.json").exists()
+
+
+def test_refresh_catalog_taxonomy_skips_clean_rows_and_repairs_stale_ones(tmp_path):
+    from watchtracker.models import ExternalIdentity
+    from watchtracker.services.entries import refresh_catalog_taxonomy
+    from watchtracker.taxonomy import INFERENCE_VERSION
+
+    path = tmp_path / "taxonomy-refresh.sqlite3"
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        config_dir=tmp_path / "config",
+        log_dir=tmp_path / "logs",
+        backups_dir=tmp_path / "backups",
+        cache_dir=tmp_path / "cache",
+        database_path=path,
+        env_path=tmp_path / ".env",
+    )
+    upgrade_database(settings)
+    engine = create_engine(settings.database_url)
+    with Session(engine) as session:
+        anime_reclass = CatalogItem(
+            id=str(uuid4()),
+            media_type="tv",
+            canonical_title="Anime Fixture",
+            normalized_title="anime fixture",
+            provider_source="anilist",
+            anilist_id="42",
+            inference_version=INFERENCE_VERSION,
+        )
+        stale_version = CatalogItem(
+            id=str(uuid4()),
+            media_type="movie",
+            canonical_title="Stale Taxonomy",
+            normalized_title="stale taxonomy",
+            provider_genres=["Action"],
+            tmdb_movie_id="55",
+            inference_version="0.9",
+        )
+        missing_identity = CatalogItem(
+            id=str(uuid4()),
+            media_type="movie",
+            canonical_title="Missing Identity",
+            normalized_title="missing identity",
+            tmdb_movie_id="99",
+            inference_version=INFERENCE_VERSION,
+        )
+        session.add_all([anime_reclass, stale_version, missing_identity])
+        session.commit()
+
+        assert refresh_catalog_taxonomy(session) == 2
+        session.expire_all()
+        assert session.get(CatalogItem, anime_reclass.id).media_type == "anime"
+        assert session.get(CatalogItem, stale_version.id).inference_version == INFERENCE_VERSION
+        mirrored = list(
+            session.scalars(
+                select(ExternalIdentity).where(
+                    ExternalIdentity.catalog_item_id == missing_identity.id
+                )
+            )
+        )
+        assert [(item.namespace, item.external_id) for item in mirrored] == [
+            ("tmdb_movie", "99")
+        ]
+        assert refresh_catalog_taxonomy(session) == 0
+    engine.dispose()

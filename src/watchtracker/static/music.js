@@ -112,7 +112,7 @@
     setMode(params.has("view") ? (view.startsWith("book_") || params.get("mode") === "books" ? "books" : view.startsWith("music_") || params.get("mode") === "music" ? "music" : "screen") : saved);
     if (view.startsWith("book_")) params.set("view", view.replace("book_", "music_").replace("music_reading", "music_listening"));
   }
-  async function activate(value) {
+  async function activate(value, {persistPreference = true} = {}) {
     if (busy) return;
     if (value === mode) return;
     if (mode === "screen") screenUrl = window.location.search;
@@ -120,6 +120,7 @@
     searchRevision += 1; searchController?.abort();
     $$(".music-dialog[open]").forEach(dialog => dialog.close());
     setMode(value);
+    if (persistPreference) window.saveDeviceUiPreference?.({workspace: mode});
     page = 1; selectedList = null; listRows = []; editor = null;
     $("#music-query").value = ""; $("#music-status").value = ""; $("#music-sort").value = "recent";
     $("#music-content").replaceChildren();
@@ -1139,5 +1140,9 @@ Keep lists empty for this first import. Output must validate as JSON; escape quo
     });
     settings();
   });
-  window.PMTMusic = {active, activate, restore, route, persist, openEditor, settings, load, refreshLabels, applyPreferences, quickAdd, openImportChooser, diagnostics: () => requests.diagnostics()};
+  function hasUnsavedEdits() {
+    const dialogElement = $("#music-editor");
+    return Boolean(dialogElement?.open && $("#music-save") && !$("#music-save").disabled);
+  }
+  window.PMTMusic = {active, activate, restore, route, persist, openEditor, settings, load, refreshLabels, applyPreferences, quickAdd, openImportChooser, hasUnsavedEdits, diagnostics: () => requests.diagnostics()};
 })();

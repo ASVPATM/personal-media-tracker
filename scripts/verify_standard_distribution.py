@@ -167,12 +167,30 @@ def _archive_manifest(path: Path) -> dict | None:
 
 def verify_artifact(path: Path) -> list[str]:
     failures: list[str] = []
-    for name in _archive_names(path):
+    names = _archive_names(path)
+    is_native_macos_bundle = any(
+        name.endswith("Contents/Resources/pmt-core/pmt-core")
+        or name.endswith("Contents/Helpers/pmt-core/pmt-core")
+        for name in names
+    )
+    if is_native_macos_bundle and not any(
+        name.endswith("Contents/MacOS/Personal Media Tracker") for name in names
+    ):
+        failures.append(
+            f"{path.name} is missing native host executable Contents/MacOS/Personal Media Tracker"
+        )
+    for name in names:
         parts = {part.casefold() for part in Path(name).parts}
         blocked = sorted(parts & FORBIDDEN_ARCHIVE_PARTS)
         if blocked:
             failures.append(
                 f"{path.name} contains forbidden path {name} ({', '.join(blocked)})"
+            )
+        if is_native_macos_bundle and (
+            "webview" in parts or "pyobjctools" in parts or "pyobjc" in name.casefold()
+        ):
+            failures.append(
+                f"{path.name} native macOS bundle must not ship GUI wrapper dependency {name}"
             )
         folded = name.casefold()
         if fragment := next(

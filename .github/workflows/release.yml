@@ -88,20 +88,11 @@ jobs:
         shell: bash
         run: test "$(uname -m)" = arm64
       - run: uv sync --locked --extra dev --extra desktop --extra packaging
-      - run: uv run python scripts/build_icons.py
-      - run: uv run pyinstaller packaging/watchtracker.spec --noconfirm --clean
-      - name: Verify packaged Standard recommendation boundary
+      - name: Native macOS host unit tests
+        if: runner.os == 'macOS'
         shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            artifact="dist/Personal Media Tracker.app"
-          elif [ "$RUNNER_OS" = "Windows" ]; then
-            artifact="dist/Personal Media Tracker"
-          else
-            artifact="dist/personal-media-tracker"
-          fi
-          uv run python scripts/verify_standard_distribution.py "$artifact"
-      - name: Import and apply macOS signing certificate
+        run: bash scripts/test_macos_native.sh
+      - name: Import macOS signing certificate
         if: runner.os == 'macOS' && env.MACOS_CERTIFICATE_P12 != '' && env.MACOS_SIGN_IDENTITY != ''
         shell: bash
         run: |
@@ -114,8 +105,28 @@ jobs:
           security import "$certificate" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
           security list-keychain -d user -s "$keychain"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k actions "$keychain"
-          codesign --force --deep --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" "dist/Personal Media Tracker.app"
-          codesign --verify --deep --strict --verbose=2 "dist/Personal Media Tracker.app"
+      - run: uv run python scripts/build_icons.py
+      - name: Build native macOS bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          PMT_PYTHON_BIN="$(uv run python -c 'import sys; print(sys.executable)')" \
+          PMT_SKIP_ARCHIVE=1 \
+            bash scripts/build_macos_native.sh
+      - name: Build Windows and Linux desktop bundles
+        if: runner.os != 'macOS'
+        run: uv run pyinstaller packaging/watchtracker.spec --noconfirm --clean
+      - name: Verify packaged Standard recommendation boundary
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            artifact="dist/Personal Media Tracker.app"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            artifact="dist/Personal Media Tracker"
+          else
+            artifact="dist/personal-media-tracker"
+          fi
+          uv run python scripts/verify_standard_distribution.py "$artifact"
       - name: Apply Windows code signature
         if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE_PFX != ''
         shell: pwsh
@@ -136,9 +147,7 @@ jobs:
             executable="dist/personal-media-tracker/personal-media-tracker"
           fi
           "$executable" --smoke-test --data-dir "$RUNNER_TEMP/watchtracker-packaged-smoke"
-          if [ "$RUNNER_OS" != "macOS" ]; then
-            "$executable" desktop-readiness
-          fi
+          "$executable" desktop-readiness
           test ! -e "dist/watchtracker.sqlite3"
       - name: Notarize and staple macOS application bundle
         if: runner.os == 'macOS' && env.MACOS_CERTIFICATE_P12 != '' && env.MACOS_SIGN_IDENTITY != '' && env.MACOS_NOTARY_APPLE_ID != '' && env.MACOS_NOTARY_PASSWORD != '' && env.MACOS_NOTARY_TEAM_ID != ''
@@ -258,17 +267,23 @@ jobs:
         with:
           generate_release_notes: false
           body: |
-            - Better metadata matching, review, artwork loading, and pagination across all three libraries.
-            - Compact Settings and media details with adjustable glass transparency.
-            - Safer saving and draft handling, without detail-window flashes.
-            - Fixed desktop upgrades showing an older cached interface.
-            - Improved English, French, and Simplified Chinese labels.
-            - Account/playback connections remain unavailable; saved records are retained.
+            - **Native macOS host:** compiled `Swift/AppKit` + `WKWebView` Apple Silicon host replacing `PyWebView`/`PyObjC` (`56.5 MB` bundle vs `58.4 MB`).
+            - **Startup & render benchmarks (`0 / 500 / 5,000` entries vs. v3.2.0):** warm core ready in `560.5 / 583.1 / 856.3 ms` (**44–45% faster** than `1000.6 / 1061.8 / 1561.9 ms`); warm schema check `94.4 → 3.9 ms`; warm taxonomy refresh `267.6 → 43.1 ms`; artwork decode `29.1 / 35.9 → 16.7 / 21.8 ms`.
+            - **UI & host reliability:** fixed modal dialog `pointer-events` lockups, matched `28pt` macOS drag clearance, unhid closed windows for menu/quit prompts, persisted local UI/workspace prefs, and silenced the recurring Library metadata-fill banner.
 
-            macOS is the recommended native app. Windows/Linux native builds remain known-broken; use Docker/browser mode. Server Beta releases remain paused.
+            <sub>Account/playback connections remain unavailable; saved records are retained.</sub>
 
-            Back up your library and quit PMT before replacing the app. Existing data stays in place; no re-import is needed.
+            <sub><strong>macOS recommended.</strong> Windows/Linux native builds remain known-broken; use Docker/browser mode. Server Beta releases remain paused.</sub>
 
-            Unsigned builds may require macOS approval. Verify downloads using SHA256SUMS.txt.
+            <details>
+            <summary>Installation notes</summary>
+
+            Back up your library and **quit PMT** before updating. Existing data stays in place.
+
+            Unsigned Mac builds may need **Privacy & Security** approval. Verify downloads with `SHA256SUMS.txt`.
+
+            </details>
+
+            [Full changelog](https://github.com/ASVPATM/personal-media-tracker/blob/main/docs/releases/CHANGELOG.md)
           fail_on_unmatched_files: true
           files: release-files/*

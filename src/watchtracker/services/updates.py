@@ -78,6 +78,11 @@ class UpdateService:
 
     @staticmethod
     def _running_bundle_path() -> Path | None:
+        explicit = os.environ.get("WATCHTRACKER_BUNDLE_PATH", "").strip()
+        if explicit:
+            candidate = Path(explicit).expanduser().resolve()
+            if candidate.suffix == ".app":
+                return candidate
         executable = Path(sys.executable).resolve()
         return next((parent for parent in executable.parents if parent.suffix == ".app"), None)
 
@@ -475,7 +480,12 @@ class UpdateService:
         except (OSError, subprocess.SubprocessError):
             return False
 
-    def launch_installer(self, *, current_pid: int | None = None) -> bool:
+    def launch_installer(
+        self,
+        *,
+        current_pid: int | None = None,
+        wait_pids: list[int] | None = None,
+    ) -> bool:
         if not self._staged_bundle or self._status.get("state") != "ready":
             raise UpdateDownloadError("No verified update is ready to install.")
         target = self.app_bundle_path
@@ -488,6 +498,12 @@ class UpdateService:
             raise UpdateDownloadError(
                 "PMT cannot replace the app in this folder. Move it to your Applications folder or use Open the Release."
             )
+        primary_pid = int(current_pid or os.getpid())
+        extra_pids: list[str] = []
+        for candidate in wait_pids or []:
+            pid_value = int(candidate)
+            if pid_value > 1 and pid_value != primary_pid and str(pid_value) not in extra_pids:
+                extra_pids.append(str(pid_value))
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         backup = parent / f"{target.stem}.previous-{stamp}.app"
         incoming = parent / f".{target.stem}.updating-{stamp}.app"
@@ -500,7 +516,11 @@ staged="$2"
 target="$3"
 backup="$4"
 incoming="$5"
+shift 5
 while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
+for extra_pid in "$@"; do
+  while kill -0 "$extra_pid" 2>/dev/null; do sleep 0.2; done
+done
 /usr/bin/ditto "$staged" "$incoming"
 /bin/mv "$target" "$backup"
 if /bin/mv "$incoming" "$target"; then
@@ -519,11 +539,12 @@ fi
                 [
                     "/bin/sh",
                     str(helper),
-                    str(current_pid or os.getpid()),
+                    str(primary_pid),
                     str(self._staged_bundle),
                     str(target),
                     str(backup),
                     str(incoming),
+                    *extra_pids,
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,

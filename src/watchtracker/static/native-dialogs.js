@@ -2,8 +2,18 @@
 const nativeDialogStack = [];
 const nativeDialogReturnFocus = new WeakMap();
 
+function usesManagedNonmodalDialogs() {
+  const caps = window.PMTNativeHost?.getCapabilitiesSync?.();
+  const hostKind = state.nativeHostKind || caps?.hostKind || "browser";
+  const mode = state.nativeDialogMode || caps?.dialogMode || "managed-nonmodal";
+  if (hostKind === "macos-swift") {
+    return mode === "managed-nonmodal";
+  }
+  return Boolean(state.nativeWindow);
+}
+
 function syncNativeDialogLayer() {
-  if (!state.nativeWindow) return;
+  if (!usesManagedNonmodalDialogs()) return;
   // DOM order is not opening order: shared confirmations precede dynamically
   // created collection editors in the document. Keep the real nested stack.
   for (let index = nativeDialogStack.length - 1; index >= 0; index--) {
@@ -28,7 +38,7 @@ function syncNativeDialogLayer() {
 
 function openDialog(dialog) {
   if (!dialog || dialog.open) return;
-  if (state.nativeWindow) {
+  if (usesManagedNonmodalDialogs()) {
     // A modal dialog enters the browser top layer and covers pywebview's drag
     // regions. Native windows use an equivalent managed non-modal layer so the
     // macOS title bar remains draggable while the app content stays blocked.
@@ -147,7 +157,7 @@ function initializeNativeDialogs() {
     const input = stepper.querySelector("input"), label = stepper.closest("label");
     if (input?.id && label) label.htmlFor = input.id;
   });
-  if (state.nativeWindow) {
+  if (usesManagedNonmodalDialogs()) {
     // Capture also covers editors added after the main app initializes.
     document.addEventListener("close", event => {
       if (!(event.target instanceof HTMLDialogElement)) return;

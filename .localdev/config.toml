@@ -35,8 +35,18 @@ deny = [
 ]
 
 [tests]
-quick = []
-full = []
+quick = [
+  "uv run ruff check src tests scripts",
+  "uv run ruff format --check src tests scripts",
+  "uv run pytest tests/test_release_security_and_runtime.py tests/test_frontend_updates.py tests/test_backups_secrets_updates.py tests/test_tailscale_access.py",
+]
+full = [
+  "uv run ruff check src tests scripts",
+  "uv run ruff format --check src tests scripts",
+  "uv run pytest",
+  "uv run python scripts/benchmark_local.py",
+  "uv run python scripts/verify_standard_distribution.py",
+]
 timeout_seconds = 600
 allowed_executables = [
   "python", "python3", "uv", "pytest", "ruff", "npm", "pnpm", "yarn",

@@ -627,3 +627,40 @@ def test_verified_update_launches_detached_replacement_helper(tmp_path, monkeypa
     assert "/usr/bin/ditto" in helper_text
     assert '/bin/mv "$backup" "$target"' in helper_text
     helper.unlink()
+
+
+def test_launch_installer_waits_on_additional_host_and_core_pids(tmp_path, monkeypatch):
+    bundle_dir = tmp_path / "Install"
+    bundle_dir.mkdir()
+    target = bundle_dir / "Personal Media Tracker.app"
+    staged = tmp_path / "Staged.app"
+    target.mkdir()
+    staged.mkdir()
+
+    updates = UpdateService(
+        "https://github.com/example/watchtracker",
+        "1.0.0",
+        cache_dir=tmp_path / "cache",
+        packaged=True,
+        platform_name="darwin",
+        machine="arm64",
+        app_bundle_path=target,
+    )
+    updates._staged_bundle = staged
+    updates._status.update(state="ready", ready_to_install=True)
+    launched = {}
+
+    def fake_popen(arguments, **options):
+        launched["arguments"] = arguments
+        return object()
+
+    monkeypatch.setattr("watchtracker.services.updates.subprocess.Popen", fake_popen)
+    assert updates.launch_installer(current_pid=9100, wait_pids=[9100, 9101]) is True
+    arguments = launched["arguments"]
+    assert arguments[:3] == ["/bin/sh", arguments[1], "9100"]
+    assert arguments[3:5] == [str(staged), str(target)]
+    assert arguments[7:] == ["9101"]
+    helper = Path(arguments[1])
+    helper_text = helper.read_text(encoding="utf-8")
+    assert 'for extra_pid in "$@"' in helper_text
+    helper.unlink()

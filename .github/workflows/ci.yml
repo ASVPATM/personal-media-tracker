@@ -58,6 +58,11 @@ jobs:
           enable-cache: true
           prune-cache: true
       - run: uv sync --locked --extra dev
+      - name: Native macOS host unit tests and release compile
+        if: runner.os == 'macOS'
+        run: |
+          bash scripts/test_macos_native.sh
+          swift build -c release --arch arm64 --package-path native/macos
       - name: Start, health-check, and stop local launcher
         run: uv run watchtracker --smoke-test --data-dir "${{ runner.temp }}/watchtracker-smoke"
 

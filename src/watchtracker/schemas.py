@@ -796,6 +796,10 @@ class GeneralSettingsUpdate(ApiModel):
     release_check_mode: Literal["manual", "automatic"] | None = None
     sidebar_mode: Literal["expanded", "minimized"] | None = None
     navigation_order: Literal["standard", "reversed"] | None = None
+    page_size: Literal[24, 48, 96] | None = None
+    watching_scope: Literal["all", "watching", "rewatching", "planned"] | None = None
+    list_scope: Literal["own", "shared"] | None = None
+    workspace: Literal["screen", "music", "books"] | None = None
     settings_privacy_reminder_dismissed: bool | None = None
     keyboard_shortcuts: dict[str, str] | None = None
 

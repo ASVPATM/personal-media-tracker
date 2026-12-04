@@ -1,0 +1,69 @@
+name: PMTHost
+options:
+  bundleIdPrefix: com.personalmediatracker
+  deploymentTarget:
+    macOS: "12.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: NO
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "3.2.1"
+    CURRENT_PROJECT_VERSION: "3.2.1"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+targets:
+  PMTHostCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/PMTHostCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personalmediatracker.hostcore
+        DEFINES_MODULE: YES
+  PMTHost:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/PMTHost
+    resources:
+      - path: ../../packaging/icons/watchtracker.icns
+    dependencies:
+      - target: PMTHostCore
+    info:
+      path: Resources/Info.plist
+    settings:
+      base:
+        PRODUCT_NAME: "Personal Media Tracker"
+        PRODUCT_BUNDLE_IDENTIFIER: com.personalmediatracker.app
+        INFOPLIST_FILE: Resources/Info.plist
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+  PMTHostTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/PMTHostTests
+    dependencies:
+      - target: PMTHostCore
+  PMTHostUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: PMTHost
+schemes:
+  PMTHost:
+    build:
+      targets:
+        PMTHost: all
+        PMTHostTests: [test]
+        PMTHostUITests: [test]
+    test:
+      targets:
+        - name: PMTHostTests
+        - name: PMTHostUITests

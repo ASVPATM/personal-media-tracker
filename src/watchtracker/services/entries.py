@@ -87,28 +87,30 @@ def _apply_compatibility_ids(data: CatalogData) -> None:
     data.mal_id = data.mal_id or data.external_ids.get("mal")
 
 
-def sync_external_identities(
-    session: Session,
-    catalog: CatalogItem,
+def _desired_and_managed_identities(
     *,
-    provenance: str = "catalog",
+    provider_source: str | None,
+    provider_id: str | None,
+    tmdb_movie_id: Any,
+    tmdb_tv_id: Any,
+    anilist_id: Any,
+    mal_id: Any,
     external_ids: dict[str, str] | None = None,
-) -> None:
-    """Mirror compatibility ID columns into the provider-neutral identity ledger."""
+) -> tuple[dict[str, str], set[str]]:
     desired = {
         namespace: str(value)
         for namespace, value in {
-            "tmdb_movie": catalog.tmdb_movie_id,
-            "tmdb_tv": catalog.tmdb_tv_id,
-            "anilist": catalog.anilist_id,
-            "mal": catalog.mal_id,
+            "tmdb_movie": tmdb_movie_id,
+            "tmdb_tv": tmdb_tv_id,
+            "anilist": anilist_id,
+            "mal": mal_id,
         }.items()
         if value not in {None, ""}
     }
-    if catalog.provider_source and catalog.provider_id:
-        namespace = catalog.provider_source.strip().lower()
+    if provider_source and provider_id:
+        namespace = provider_source.strip().lower()
         if namespace.replace("-", "").replace("_", "").isalnum():
-            desired[namespace] = str(catalog.provider_id)
+            desired[namespace] = str(provider_id)
     desired.update(
         {
             namespace.strip().lower(): str(value).strip()
@@ -117,15 +119,40 @@ def sync_external_identities(
         }
     )
     managed = {"tmdb_movie", "tmdb_tv", "anilist", "mal"}
-    if catalog.provider_source:
-        managed.add(catalog.provider_source.strip().lower())
+    if provider_source:
+        managed.add(provider_source.strip().lower())
     managed.update(desired)
-    existing = {
-        identity.namespace: identity
-        for identity in session.scalars(
-            select(ExternalIdentity).where(ExternalIdentity.catalog_item_id == catalog.id)
-        )
-    }
+    return desired, managed
+
+
+def sync_external_identities(
+    session: Session,
+    catalog: CatalogItem,
+    *,
+    provenance: str = "catalog",
+    external_ids: dict[str, str] | None = None,
+    existing_by_namespace: dict[str, ExternalIdentity] | None = None,
+) -> None:
+    """Mirror compatibility ID columns into the provider-neutral identity ledger."""
+    desired, managed = _desired_and_managed_identities(
+        provider_source=catalog.provider_source,
+        provider_id=catalog.provider_id,
+        tmdb_movie_id=catalog.tmdb_movie_id,
+        tmdb_tv_id=catalog.tmdb_tv_id,
+        anilist_id=catalog.anilist_id,
+        mal_id=catalog.mal_id,
+        external_ids=external_ids,
+    )
+    existing = (
+        existing_by_namespace
+        if existing_by_namespace is not None
+        else {
+            identity.namespace: identity
+            for identity in session.scalars(
+                select(ExternalIdentity).where(ExternalIdentity.catalog_item_id == catalog.id)
+            )
+        }
+    )
     for namespace in managed:
         identity = existing.get(namespace)
         value = desired.get(namespace)
@@ -1550,8 +1577,92 @@ def load_active_entries(
 
 def refresh_catalog_taxonomy(session: Session) -> int:
     """Refresh versioned taxonomy and strongly evidenced media classifications."""
+    rows = session.execute(
+        select(
+            CatalogItem.id,
+            CatalogItem.media_type,
+            CatalogItem.provider_source,
+            CatalogItem.provider_id,
+            CatalogItem.tmdb_movie_id,
+            CatalogItem.tmdb_tv_id,
+            CatalogItem.anilist_id,
+            CatalogItem.mal_id,
+            CatalogItem.provider_genres,
+            CatalogItem.keywords,
+            CatalogItem.country,
+            CatalogItem.language,
+            CatalogItem.inference_version,
+        )
+    ).all()
+    if not rows:
+        return 0
+
+    existing_identity_values: dict[str, dict[str, str]] = {}
+    for catalog_item_id, namespace, external_id in session.execute(
+        select(
+            ExternalIdentity.catalog_item_id,
+            ExternalIdentity.namespace,
+            ExternalIdentity.external_id,
+        )
+    ):
+        existing_identity_values.setdefault(catalog_item_id, {})[namespace] = external_id
+
+    target_ids: list[str] = []
+    for row in rows:
+        classified = classify_media_type(
+            row.media_type,
+            provider_source=row.provider_source,
+            anilist_id=row.anilist_id,
+            mal_id=row.mal_id,
+            provider_genres=row.provider_genres or [],
+            keywords=row.keywords or [],
+            country=row.country,
+            language=row.language,
+        )
+        needs_taxonomy = (
+            classified != row.media_type or row.inference_version != INFERENCE_VERSION
+        )
+        desired, managed = _desired_and_managed_identities(
+            provider_source=row.provider_source,
+            provider_id=row.provider_id,
+            tmdb_movie_id=row.tmdb_movie_id,
+            tmdb_tv_id=row.tmdb_tv_id,
+            anilist_id=row.anilist_id,
+            mal_id=row.mal_id,
+        )
+        stored_identities = existing_identity_values.get(row.id, {})
+        needs_identity_sync = any(
+            stored_identities.get(namespace) != desired.get(namespace) for namespace in managed
+        )
+        if needs_taxonomy or needs_identity_sync:
+            target_ids.append(row.id)
+
+    if not target_ids:
+        return 0
+
+    if len(target_ids) == len(rows):
+        catalogs = list(session.scalars(select(CatalogItem)))
+        identities = list(session.scalars(select(ExternalIdentity)))
+    else:
+        catalogs = []
+        identities = []
+        for start in range(0, len(target_ids), 450):
+            chunk = target_ids[start : start + 450]
+            catalogs.extend(
+                session.scalars(select(CatalogItem).where(CatalogItem.id.in_(chunk)))
+            )
+            identities.extend(
+                session.scalars(
+                    select(ExternalIdentity).where(ExternalIdentity.catalog_item_id.in_(chunk))
+                )
+            )
+
+    existing_map: dict[str, dict[str, ExternalIdentity]] = {}
+    for identity in identities:
+        existing_map.setdefault(identity.catalog_item_id, {})[identity.namespace] = identity
+
     changed = 0
-    for catalog in session.scalars(select(CatalogItem)):
+    for catalog in catalogs:
         item_changed = False
         media_type = classify_media_type(
             catalog.media_type,
@@ -1584,7 +1695,12 @@ def refresh_catalog_taxonomy(session: Session) -> int:
             item_changed = True
         if item_changed:
             changed += 1
-        sync_external_identities(session, catalog, provenance="startup_refresh")
+        sync_external_identities(
+            session,
+            catalog,
+            provenance="startup_refresh",
+            existing_by_namespace=existing_map.get(catalog.id, {}),
+        )
     if changed or session.new or session.dirty or session.deleted:
         session.commit()
     return changed

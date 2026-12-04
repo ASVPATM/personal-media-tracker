@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     release_mode: bool = Field(default_factory=is_packaged)
     native_actions: bool = False
+    native_bridge_transport: Literal["auto", "pywebview", "native_host", "none"] = "auto"
     native_host_token: str | None = Field(default=None, repr=False)
     repository_url: str = "https://github.com/ASVPATM/personal-media-tracker"
     access_mode: Literal["local", "server"] = "local"

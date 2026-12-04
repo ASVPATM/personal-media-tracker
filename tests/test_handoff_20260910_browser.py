@@ -261,6 +261,12 @@ def test_reported_chinese_dynamic_copy_and_month_labels(page, browser_server, tm
         assert value != original, original
     assert page.evaluate("activityPeriodLabel('2026-01')") == "2026年1月"
     page.evaluate("""() => renderEnrichmentStatus({
+        status: 'running', total: 1, processed: 0, enriched: 0, failed: 0,
+        needs_confirmation: 0, message: 'Checking Naruto: Shippuden', warnings: []
+    })""")
+    assert page.locator("#enrichment-banner").count() == 0
+    assert "0/1" in page.locator("#enrichment-status").text_content()
+    page.evaluate("""() => renderEnrichmentStatus({
         status: 'completed', total: 14, processed: 14, enriched: 14, failed: 0,
         needs_confirmation: 0, match_reasons: {stable_provider_id: 14},
         message: 'Resolved or refreshed 14 entries; 0 unresolved need confirmation; 0 failed.',

@@ -99,6 +99,10 @@ dialog.detail-window[open] { animation: none; }
   background-color: var(--glass-card);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
+:root .entry-card, :root #music-view .music-card, :root .ranking-tile {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 238px;
+}
 :root:is([data-theme="dark"], [data-background-tone="dark"])[data-media-artwork-tint="true"] .entry-card:not(.music-card) {
   background: var(--glass-card);
 }

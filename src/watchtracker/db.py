@@ -58,18 +58,20 @@ def _alembic_config(settings: Settings, database_url: str) -> Config:
     return config
 
 
+def _sqlite_table_names(connection: sqlite3.Connection) -> set[str]:
+    return {
+        row[0]
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
+
+
 def sqlite_integrity_check(path: Path) -> None:
     if not path.exists() or path.stat().st_size < 100:
         raise RuntimeError("The selected database is missing or empty.")
     try:
         with sqlite3.connect(path) as connection:
             result = connection.execute("PRAGMA integrity_check").fetchone()
-            tables = {
-                row[0]
-                for row in connection.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                )
-            }
+            tables = _sqlite_table_names(connection)
     except sqlite3.DatabaseError as exc:
         raise RuntimeError("The database could not be opened as SQLite.") from exc
     if not result or result[0] != "ok":
@@ -119,7 +121,26 @@ class MigrationResult:
     backup_path: Path | None = None
 
 
-def upgrade_database(settings: Settings, database_url: str | None = None) -> MigrationResult:
+def _sqlite_revision_and_tables(path: Path) -> tuple[str | None, set[str]]:
+    if not path.exists() or path.stat().st_size < 100:
+        return None, set()
+    try:
+        with sqlite3.connect(path) as connection:
+            tables = _sqlite_table_names(connection)
+            if "alembic_version" not in tables:
+                return None, tables
+            row = connection.execute(
+                "SELECT version_num FROM alembic_version LIMIT 1"
+            ).fetchone()
+            return (str(row[0]) if row and row[0] is not None else None), tables
+    except sqlite3.DatabaseError as exc:
+        raise RuntimeError("The database could not be opened as SQLite.") from exc
+
+
+def upgrade_database(
+    settings: Settings,
+    database_url: str | None = None,
+) -> MigrationResult:
     url = database_url or settings.database_url
     settings.ensure_runtime_directories()
     database_path: Path | None = None
@@ -128,7 +149,10 @@ def upgrade_database(settings: Settings, database_url: str | None = None) -> Mig
         database_path.parent.mkdir(parents=True, exist_ok=True)
     config = _alembic_config(settings, url)
     head = ScriptDirectory.from_config(config).get_current_head()
-    previous = database_revision(url) if database_path and database_path.exists() else None
+    if database_path is not None:
+        previous, _ = _sqlite_revision_and_tables(database_path)
+    else:
+        previous = database_revision(url)
     changed = previous != head
     backup_path = None
     if changed and database_path and database_path.exists() and database_path.stat().st_size:
@@ -142,6 +166,8 @@ def upgrade_database(settings: Settings, database_url: str | None = None) -> Mig
     if changed:
         command.upgrade(config, "head")
     if database_path:
+        # An up-to-date schema does not imply intact data or indexes. Keep the
+        # original integrity gate before the application accepts library writes.
         sqlite_integrity_check(database_path)
     return MigrationResult(
         changed=changed,

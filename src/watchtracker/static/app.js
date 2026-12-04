@@ -34,7 +34,6 @@ const state = {
   librarySearchTimer: null,
   rankingsTimer: null,
   enrichmentTimer: null,
-  enrichmentBannerTimer: null,
   enrichmentStatus: "idle",
   generalSettingsSnapshot: null,
   migration: {sha256: null, summary: null},
@@ -92,6 +91,8 @@ const state = {
   capturingShortcut: null,
   accessMode: "local",
   nativeWindow: (() => { try { return new URLSearchParams(window.location.search).has("desktop"); } catch (_) { return false; } })(),
+  nativeHostKind: (() => { try { return window.PMTNativeHost?.getCapabilitiesSync?.().hostKind || "browser"; } catch (_) { return "browser"; } })(),
+  nativeDialogMode: (() => { try { return window.PMTNativeHost?.getCapabilitiesSync?.().dialogMode || "managed-nonmodal"; } catch (_) { return "managed-nonmodal"; } })(),
   nativeClientReturnUrl: validatedNativeClientReturnUrl(),
   nativeSessionHandoff: (() => {
     try {
@@ -101,6 +102,10 @@ const state = {
   })(),
   nativeHostToken: (() => {
     try {
+      const fromHost = window.PMTNativeHost?.authToken || "";
+      if (/^[A-Za-z0-9_-]{32,}$/.test(fromHost)) {
+        return fromHost;
+      }
       const fromLaunch = new URLSearchParams(window.location.hash.slice(1)).get("native-host") || "";
       if (/^[A-Za-z0-9_-]{32,}$/.test(fromLaunch)) {
         sessionStorage.setItem("pmt-native-host-token", fromLaunch);
@@ -113,6 +118,7 @@ const state = {
   authenticated: true,
   currentUser: null,
   serverConsoleAvailable: false,
+  serverDeviceUiHydrated: false,
   remoteServerProfiles: [],
   notificationRules: [],
   remoteServerCandidate: null,
@@ -972,9 +978,14 @@ function nativeWindowBackground() {
 }
 
 function syncNativeWindowBackground() {
-  if (!window.pywebview?.api?.set_window_background) return;
+  if (!window.PMTNativeHost?.isAvailable?.()) return;
   requestAnimationFrame(() => {
-    window.pywebview.api.set_window_background(nativeWindowBackground()).catch(() => {});
+    window.PMTNativeHost.setWindowAppearance({
+      theme: themePreference(),
+      backgroundColor: nativeWindowBackground(),
+      backgroundMode: backgroundModePreference(),
+      backgroundStrength: backgroundStrengthPreference(),
+    }).catch(() => {});
   });
 }
 
@@ -1031,8 +1042,12 @@ function localizeTree(root = document.body) {
     node.nodeValue = original.replace(trimmed, replacement);
     localizedTextRendered.set(node, node.nodeValue);
   });
-  const elements = root.nodeType === Node.ELEMENT_NODE ? [root, ...root.querySelectorAll("*")] : [];
-  elements.forEach(element => {
+  const candidates = [];
+  if (root.nodeType === Node.ELEMENT_NODE) {
+    if (["aria-label", "title", "placeholder", "data-tip"].some(name => root.hasAttribute(name))) candidates.push(root);
+    candidates.push(...root.querySelectorAll("[aria-label], [title], [placeholder], [data-tip]"));
+  }
+  candidates.forEach(element => {
     if (element.closest("[translate='no']")) return;
     if (!localizedAttributeOriginals.has(element)) localizedAttributeOriginals.set(element, {});
     const attributes = localizedAttributeOriginals.get(element);
@@ -1317,7 +1332,7 @@ function safeImageUrl(value) {
 }
 function imageHtml(url, title, classes = "", alt = "") {
   const safe = safeImageUrl(url);
-  return safe ? `<img class="${esc(classes)}" src="${esc(safe)}" alt="${esc(alt)}" loading="lazy" data-fallback-title="${esc(title)}">` : posterFallback(title, classes);
+  return safe ? `<img class="${esc(classes)}" src="${esc(safe)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-fallback-title="${esc(title)}">` : posterFallback(title, classes);
 }
 function listValue(value) { return String(value || "").split(/[,|]/).map(item => item.trim()).filter(Boolean); }
 function formatDate(value) { return value ? new Date(`${value}T12:00:00`).toLocaleDateString(interfaceLocale()) : translatedText("Undated"); }
@@ -1383,9 +1398,30 @@ function toast(message) {
   }, 2600);
 }
 
+function effectiveNativeHostToken() {
+  if (state.nativeHostToken) return state.nativeHostToken;
+  const fromHost = window.PMTNativeHost?.authToken || "";
+  if (/^[A-Za-z0-9_-]{32,}$/.test(fromHost)) {
+    state.nativeHostToken = fromHost;
+    return fromHost;
+  }
+  return "";
+}
+
+async function saveDeviceUiPreference(patch) {
+  if (!state.authenticated || !patch || typeof patch !== "object") return;
+  try {
+    await api("/api/settings/general", {method: "PUT", body: JSON.stringify(patch)});
+  } catch (_) {
+    // Device-local preference remains cached in origin localStorage.
+  }
+}
+window.saveDeviceUiPreference = saveDeviceUiPreference;
+
 async function api(path, options = {}) {
   const headers = {...(options.headers || {})};
-  if (state.nativeHostToken) headers["X-PMT-Native-Host"] = state.nativeHostToken;
+  const nativeToken = effectiveNativeHostToken();
+  if (nativeToken) headers["X-PMT-Native-Host"] = nativeToken;
   if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (["POST", "PUT", "PATCH", "DELETE"].includes(String(options.method || "GET").toUpperCase())) {
     const csrf = document.cookie.split("; ").find(value => value.startsWith("pmt_csrf="))?.split("=").slice(1).join("=");
@@ -1439,7 +1475,8 @@ async function initializeAuthentication() {
       });
       if (!adopted.ok) throw new Error("The saved app session could not be opened.");
     }
-    const headers = state.nativeHostToken ? {"X-PMT-Native-Host": state.nativeHostToken} : {};
+    const nativeToken = effectiveNativeHostToken();
+    const headers = nativeToken ? {"X-PMT-Native-Host": nativeToken} : {};
     const response = await fetch("/api/auth/status", {cache: "no-store", headers});
     const data = await response.json();
     state.accessMode = data.mode || "local";
@@ -1698,8 +1735,8 @@ function effectiveAccentColor() {
 }
 
 function syncNativeApplicationIcon(backgroundColor, textColor) {
-  if (!window.pywebview?.api?.set_application_icon) return;
-  window.pywebview.api.set_application_icon(backgroundColor, textColor).catch(() => {});
+  if (!window.PMTNativeHost?.isAvailable?.()) return;
+  window.PMTNativeHost.setApplicationIcon({backgroundColor, textColor}).catch(() => {});
 }
 
 function applyIconPreference(
@@ -5462,12 +5499,6 @@ function renderEnrichmentStatus(data) {
   $("#enrichment-progress").value = Math.min(processed, Math.max(total, 1));
   $("#start-enrichment").disabled = running;
   $("#start-enrichment").textContent = running ? "Resolving metadata…" : "Resolve & refresh";
-  const banner = $("#enrichment-banner");
-  clearTimeout(state.enrichmentBannerTimer);
-  const justFinished = previous === "running" && data.status !== "running";
-  banner.hidden = data.status === "idle" || (!running && !justFinished);
-  $("#enrichment-banner-text").textContent = `${translatedText(running ? "Metadata fill running." : "Metadata fill finished.")} ${detail}${progressText}${matchedText}${unresolvedText} ${warningText}`.trim();
-  if (justFinished) state.enrichmentBannerTimer = setTimeout(() => { banner.hidden = true; }, 10000);
   if (previous === "running" && data.status !== "running") {
     loadLibrary({preserveScroll: true, showSkeleton: false});
     if (!$("#insights-view").hidden) loadInsights();
@@ -6339,7 +6370,46 @@ function renderGeneralSettings(data, capabilities = null) {
   renderBuildFlavor(data, capabilities);
   $("#github-link").href = data.repository_url;
   $$("#open-data-folder, #open-backups-folder, #open-logs-folder").forEach(button => { button.disabled = !data.native_actions; button.title = data.native_actions ? "" : "Available in the packaged desktop app"; });
+  applyStoredDeviceUiPreferences(data);
   applyInterfaceLanguage(data.interface_language || "en");
+}
+
+function applyStoredDeviceUiPreferences(data) {
+  if (state.serverDeviceUiHydrated || !data) return;
+  state.serverDeviceUiHydrated = true;
+  const params = new URLSearchParams(window.location.search);
+  const serverPageSize = Number(data.page_size);
+  if (!params.has("page_size") && [24, 48, 96].includes(serverPageSize)) {
+    try { localStorage.setItem("watchtracker-page-size", String(serverPageSize)); } catch (_) { /* optional */ }
+    if (state.pageSize !== serverPageSize) {
+      state.pageSize = serverPageSize;
+      if ($("#page-size")) $("#page-size").value = String(serverPageSize);
+      if (state.view === "library" && !window.PMTMusic?.active()) loadLibrary({showSkeleton: false});
+    }
+  }
+  const serverWatchingScope = data.watching_scope;
+  if (!params.has("watching_scope") && ["all", "watching", "rewatching", "planned"].includes(serverWatchingScope)) {
+    try { localStorage.setItem("watchtracker-watching-scope", serverWatchingScope); } catch (_) { /* optional */ }
+    if (state.watchingScope !== serverWatchingScope) {
+      state.watchingScope = serverWatchingScope;
+      state.currentlyWatchingLoaded = false;
+      if ($("#watching-scope")) $("#watching-scope").value = serverWatchingScope;
+    }
+  }
+  const serverListScope = data.list_scope === "shared" ? "shared" : "own";
+  try { localStorage.setItem("watchtracker-list-scope", serverListScope); } catch (_) { /* optional */ }
+  if (state.listScope !== serverListScope) {
+    state.listScope = serverListScope;
+    state.listsLoaded = false;
+  }
+  const hasExplicitView = params.has("view") || params.has("mode");
+  if (!hasExplicitView && ["screen", "music", "books"].includes(data.workspace)) {
+    try { localStorage.setItem("pmt-workspace", data.workspace); } catch (_) { /* optional */ }
+    const activeWorkspace = document.documentElement.dataset.workspace || "screen";
+    if (data.workspace !== activeWorkspace && window.PMTMusic?.activate) {
+      window.PMTMusic.activate(data.workspace, {persistPreference: false});
+    }
+  }
 }
 
 async function setAdvancedRatingsEnabled(enabled) {
@@ -6513,7 +6583,16 @@ async function createBackup() {
 }
 
 async function openFolder(kind) {
-  try { await api(`/api/system/open-folder?kind=${encodeURIComponent(kind)}`, {method: "POST", body: "{}"}); }
+  try {
+    if (window.PMTNativeHost?.isAvailable?.()) {
+      const response = await window.PMTNativeHost.revealFolder(kind);
+      if (response?.ok) return;
+      if (response?.status && response.status !== "unavailable") {
+        throw new Error(response?.error?.message || "Could not open folder.");
+      }
+    }
+    await api(`/api/system/open-folder?kind=${encodeURIComponent(kind)}`, {method: "POST", body: "{}"});
+  }
   catch (error) { showMessage($("#settings-message"), error.message, true); }
 }
 
@@ -6644,8 +6723,8 @@ async function downloadUpdateInApp() {
       showMessage($("#update-progress-status"), status.message || "Preparing update…", status.state === "failed");
       if (status.state === "failed") throw new Error(status.message || "The update could not be prepared safely.");
       if (status.ready_to_install) {
-        const installed = await window.pywebview?.api?.install_update?.();
-        if (!installed) throw new Error("The verified update is ready, but PMT could not start the installer. Use Open the Release instead.");
+        const result = await window.PMTNativeHost?.installPreparedUpdate?.("staged");
+        if (!result?.ok) throw new Error(result?.error?.message || "The verified update is ready, but PMT could not start the installer. Use Open the Release instead.");
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 450));
@@ -6730,6 +6809,80 @@ function setLayout(layout, {persist = true} = {}) {
   if (persist) persistNavigationState();
 }
 
+function hasUnsavedEdits() {
+  if (generalSettingsDirty() || recommendationSourcesDirty()) return true;
+  if (window.PMTMusic?.hasUnsavedEdits?.()) return true;
+  return Boolean($("#entry-dialog")?.open && typeof entryHasChanges === "function" && entryHasChanges());
+}
+window.__pmtHasUnsavedEdits = hasUnsavedEdits;
+
+function dismissCleanDialogsForHostCommand() {
+  const openDialogs = $$("dialog[open]");
+  if (!openDialogs.length) return true;
+  if (hasUnsavedEdits()) return false;
+  for (const dialog of [...openDialogs].reverse()) {
+    dialog.close("host-command");
+  }
+  return true;
+}
+
+async function handleNativeHostCommand(command) {
+  const action = command?.action;
+  if (action === "openSettings") {
+    if (!dismissCleanDialogsForHostCommand()) return false;
+    await openSettings();
+    return true;
+  }
+  if (action === "focusSearch") {
+    if (!dismissCleanDialogsForHostCommand()) return false;
+    const search = window.PMTMusic?.active?.() ? $("#music-query") : $("#library-toolbar-search");
+    if (search) {
+      search.focus({preventScroll: true});
+      search.select?.();
+    }
+    return true;
+  }
+  if (action === "openQuickAdd") {
+    if (!dismissCleanDialogsForHostCommand()) return false;
+    if (window.PMTMusic?.active?.()) window.PMTMusic.quickAdd();
+    else focusQuickAdd();
+    return true;
+  }
+  if (action === "revealLibrary") {
+    if (!dismissCleanDialogsForHostCommand()) return false;
+    switchView(window.PMTMusic?.active?.() ? "music_library" : "library", {push: true, scrollTop: true});
+    return true;
+  }
+  if (action === "switchWorkspace" && ["screen", "music", "books"].includes(command?.workspace)) {
+    if (!dismissCleanDialogsForHostCommand()) return false;
+    await window.PMTMusic?.activate?.(command.workspace);
+    return true;
+  }
+  if (action === "guardedReload") {
+    if (hasUnsavedEdits()) {
+      const proceed = await confirmAction(
+        "Reload with unsaved changes?",
+        "Your unsaved edits will be lost if Personal Media Tracker reloads now.",
+        "Reload"
+      );
+      if (!proceed) return false;
+    }
+    window.location.reload();
+    return true;
+  }
+  if (action === "guardedQuit") {
+    if (hasUnsavedEdits()) {
+      return await confirmAction(
+        "Quit with unsaved changes?",
+        "You have unsaved edits open. Quitting now will discard those unsaved changes.",
+        "Quit Personal Media Tracker"
+      );
+    }
+    return true;
+  }
+  return true;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   window.PMTCollectionSettings?.install();
   if ((state.nativeHostToken || state.nativeSessionHandoff) && window.location.hash) {
@@ -6738,22 +6891,49 @@ document.addEventListener("DOMContentLoaded", () => {
   restoreNavigationState();
   applyInterfaceLanguage(interfaceLanguagePreference());
   const localizationObserver = new MutationObserver(records => {
-    records.forEach(record => record.removedNodes.forEach(node => {
-      if (node.nodeType !== Node.ELEMENT_NODE) return;
-      [node, ...node.querySelectorAll('[data-metadata-display]')].forEach(root => displayObserver?.unobserve(root));
-    }));
+    if (displayObserver) {
+      records.forEach(record => record.removedNodes.forEach(node => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        if (node.hasAttribute("data-metadata-display")) displayObserver.unobserve(node);
+        if (node.firstElementChild) node.querySelectorAll("[data-metadata-display]").forEach(root => displayObserver.unobserve(root));
+      }));
+    }
     if (state.interfaceLanguage === "en") return;
-    records.forEach(record => record.addedNodes.forEach(node => localizeTree(node)));
+    const queued = new Set();
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.isConnected) queued.add(node);
+    }));
+    for (const node of queued) {
+      let ancestor = node.parentNode;
+      let covered = false;
+      while (ancestor && ancestor !== document.body) {
+        if (queued.has(ancestor)) { covered = true; break; }
+        ancestor = ancestor.parentNode;
+      }
+      if (!covered) localizeTree(node);
+    }
   });
   localizationObserver.observe(document.body, {childList: true, subtree: true});
   applyTheme(themePreference());
   applyAccent(accentPreference(), customAccentPreference());
   applyBackgroundColor(backgroundPreference(), backgroundStrengthPreference(), backgroundModePreference());
   applyIconPreference();
-  window.addEventListener("pywebviewready", () => {
+  window.PMTNativeHost?.onHostCommand(handleNativeHostCommand);
+  window.PMTNativeHost?.whenReady(async () => {
+    try {
+      const capabilities = await window.PMTNativeHost.getCapabilities({refresh: true});
+      state.nativeHostKind = capabilities?.hostKind || "browser";
+      state.nativeDialogMode = capabilities?.dialogMode || "managed-nonmodal";
+      if (capabilities?.hostKind && capabilities.hostKind !== "browser") {
+        document.documentElement.dataset.nativeHostKind = capabilities.hostKind;
+      }
+      if (capabilities?.dialogMode) {
+        document.documentElement.dataset.nativeDialogMode = capabilities.dialogMode;
+      }
+    } catch (_) { /* optional host capabilities */ }
     syncNativeWindowBackground();
     applyIconPreference();
-  }, {once: true});
+  });
   applyMediaArtworkPreference(mediaArtworkPreference());
   applyMediaArtworkFullColorPreference(mediaArtworkFullColorPreference());
   applyEpisodeProgressPreference(episodeProgressPreference());
@@ -6869,6 +7049,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.page = 1;
     $("#library-toolbar-search").value = state.filters.q || "";
     try { localStorage.setItem("watchtracker-page-size", String(state.pageSize)); } catch (_) { /* optional */ }
+    saveDeviceUiPreference({page_size: state.pageSize});
     persistNavigationState();
     loadLibrary();
   });
@@ -6881,10 +7062,6 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       button.disabled = false;
     }
-  });
-  $("#dismiss-enrichment-banner").addEventListener("click", () => {
-    clearTimeout(state.enrichmentBannerTimer);
-    $("#enrichment-banner").hidden = true;
   });
   $("#toggle-filters").addEventListener("click", () => {
     const filters = $("#library-filters");
@@ -7109,6 +7286,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.listScope = button.dataset.listScope;
     state.listsLoaded = false;
     try { localStorage.setItem("watchtracker-list-scope", state.listScope); } catch (_) { /* optional */ }
+    saveDeviceUiPreference({list_scope: state.listScope});
     loadLists();
   }));
   $("#list-members").addEventListener("change", manageActiveListMember);
@@ -7305,6 +7483,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.watchingScope = event.currentTarget.value;
     state.currentlyWatchingLoaded = false;
     try { localStorage.setItem("watchtracker-watching-scope", state.watchingScope); } catch (_) { /* optional */ }
+    saveDeviceUiPreference({watching_scope: state.watchingScope});
     persistNavigationState();
     loadCurrentlyWatching();
   });
@@ -7406,14 +7585,15 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.nativeWindow) {
         event.preventDefault();
         await state.appearanceSave;
-        if (!window.pywebview?.api?.save_export) {
+        if (!window.PMTNativeHost?.isAvailable?.()) {
           toast("The desktop save dialog is not ready. Your library was not changed.");
           return;
         }
         try {
-          const saved = await window.pywebview.api.save_export(exportLink.href);
-          if (saved) toast("Export saved");
-          else toast("Export was not saved");
+          const result = await window.PMTNativeHost.saveExport(exportLink.href);
+          if (result?.ok) toast("Export saved");
+          else if (result?.status === "cancelled") toast("Export was not saved");
+          else toast("Export could not be saved. Your library was not changed.");
         } catch (_) {
           toast("Export could not be saved. Your library was not changed.");
         }
@@ -7421,9 +7601,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const external = event.target.closest("a[data-external]");
-    if (external && window.pywebview?.api?.open_external) {
+    if (external && window.PMTNativeHost?.isAvailable?.()) {
       event.preventDefault();
-      window.pywebview.api.open_external(external.href);
+      window.PMTNativeHost.openExternal(external.href).catch(() => {});
     }
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (themePreference() === "system") { applyTheme("system"); applyBackgroundColor(backgroundPreference(), backgroundStrengthPreference(), backgroundModePreference()); } });

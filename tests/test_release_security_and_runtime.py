@@ -950,3 +950,42 @@ def test_desktop_bridge_streams_a_local_export_to_the_chosen_file(
     bridge.window = Window()
     assert bridge.save_export("http://127.0.0.1:43210/api/exports/portable-library.zip")
     assert destination.read_bytes() == b"portable-archive"
+
+
+def test_ci_workflow_runs_native_macos_checks():
+    ci = (PROJECT_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    test_script = (PROJECT_ROOT / "scripts/test_macos_native.sh").read_text(encoding="utf-8")
+    assert "bash scripts/test_macos_native.sh" in ci
+    assert "swift build -c release --arch arm64 --package-path native/macos" in ci
+    assert (
+        '--disable-xctest --enable-swift-testing --package-path "$ROOT/native/macos"'
+        in test_script
+    )
+
+
+def test_verify_standard_distribution_enforces_native_macos_bundle_rules(tmp_path):
+    from scripts.verify_standard_distribution import verify_artifact
+
+    app = tmp_path / "Personal Media Tracker.app"
+    core_dir = app / "Contents" / "Resources" / "pmt-core" / "_internal" / "watchtracker"
+    core_dir.mkdir(parents=True)
+    core_bin = app / "Contents" / "Resources" / "pmt-core" / "pmt-core"
+    core_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+    host_bin = app / "Contents" / "MacOS" / "Personal Media Tracker"
+    host_bin.parent.mkdir(parents=True)
+    host_bin.write_text("#!/bin/sh\n", encoding="utf-8")
+    manifest = core_dir / "distribution_manifest.json"
+    manifest.write_text(
+        '{"application":"personal-media-tracker","distribution_flavor":"standard","recommendation_capabilities":["scalar-v1"],"advanced_pack_version":null}',
+        encoding="utf-8",
+    )
+    assert verify_artifact(app) == []
+
+    # Bundling pywebview or pyobjc into the native helper must fail verification.
+    leaked = (
+        app / "Contents" / "Resources" / "pmt-core" / "_internal" / "webview" / "__init__.py"
+    )
+    leaked.parent.mkdir(parents=True)
+    leaked.write_text("", encoding="utf-8")
+    failures = verify_artifact(app)
+    assert any("must not ship GUI wrapper dependency" in failure for failure in failures)

@@ -10,25 +10,56 @@ import os
 import re
 import secrets
 import shutil
-import socket
+import socket as socket
 import subprocess
 import sys
 import tempfile
-import threading
-import time
+import time as time
 import urllib.request
 import webbrowser
 from contextlib import suppress
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import urlencode, urlsplit
-
-import uvicorn
-from filelock import FileLock, Timeout
+from urllib.parse import urlsplit
 
 from watchtracker import __version__
 from watchtracker.config import Settings
 from watchtracker.db import make_engine, make_session_factory, upgrade_database
+from watchtracker.desktop_runtime import (
+    DEFAULT_DESKTOP_WINDOW_HEIGHT,
+    DEFAULT_DESKTOP_WINDOW_WIDTH,
+    ServerController,
+    SingleInstance,
+    activate_existing_instance,
+    desktop_window_background,
+    desktop_window_dimension,
+    macos_prefers_dark_appearance,
+    regular_desktop_settings,
+)
+from watchtracker.desktop_runtime import (
+    LEGACY_DESKTOP_WINDOW_SIZE as LEGACY_DESKTOP_WINDOW_SIZE,
+)
+from watchtracker.desktop_runtime import (
+    MINIMUM_DESKTOP_WINDOW_SIZE as MINIMUM_DESKTOP_WINDOW_SIZE,
+)
+from watchtracker.desktop_runtime import (
+    LauncherError as LauncherError,
+)
+from watchtracker.desktop_runtime import (
+    bind_server_socket as bind_server_socket,
+)
+from watchtracker.desktop_runtime import (
+    reopen_existing_instance as _reopen_existing_instance,
+)
+from watchtracker.desktop_runtime import (
+    saved_server_window_url as _saved_server_window_url,
+)
+from watchtracker.desktop_runtime import (
+    socket_port as socket_port,
+)
+from watchtracker.desktop_runtime import (
+    wait_for_health as wait_for_health,
+)
 from watchtracker.frontend import frontend_url
 from watchtracker.icons import (
     DEFAULT_ICON_BACKGROUND,
@@ -36,22 +67,16 @@ from watchtracker.icons import (
     render_icon,
     valid_icon_color,
 )
-from watchtracker.remote_client import RemoteClientError, RemoteDeviceClient, RemoteProfileStore
+from watchtracker.remote_client import RemoteClientError
+from watchtracker.remote_client import RemoteDeviceClient as RemoteDeviceClient
+from watchtracker.remote_client import RemoteProfileStore as RemoteProfileStore
+from watchtracker.runtime import running_bundle_path
 from watchtracker.services.auth import AuthService
 from watchtracker.services.backups import BackupService
 from watchtracker.services.preferences import PreferenceStore
 from watchtracker.tailscale_access import TailscaleAccessError, TailscaleAccessManager
 
 logger = logging.getLogger(__name__)
-
-DEFAULT_DESKTOP_WINDOW_WIDTH = 1360
-DEFAULT_DESKTOP_WINDOW_HEIGHT = 880
-LEGACY_DESKTOP_WINDOW_SIZE = {"width": 1180, "height": 780}
-MINIMUM_DESKTOP_WINDOW_SIZE = {"width": 760, "height": 560}
-
-
-class LauncherError(RuntimeError):
-    pass
 
 
 def reject_root_linux_desktop_launch(arguments: argparse.Namespace) -> None:
@@ -69,37 +94,6 @@ def reject_root_linux_desktop_launch(arguments: argparse.Namespace) -> None:
             "version. Extract the latest Linux archive as your normal user, run "
             "./install-linux.sh without sudo, then open PMT from your application launcher."
         )
-
-
-def regular_desktop_settings(settings: Settings, *, command: str) -> Settings:
-    """Keep the packaged desktop artifact a client even with legacy server.env state.
-
-    PMT Server ships as the separate Docker/setup artifact. Older desktop releases
-    could persist server mode into the regular app's config directory; treating that
-    stale value as local at runtime prevents an update from gating the personal app
-    behind the old server-account login. No database row or config file is deleted.
-    """
-    if not settings.packaged or settings.access_mode != "server":
-        return settings
-    if command == "server":
-        raise LauncherError(
-            "The regular desktop package cannot host PMT Server. Use the separate "
-            "PMT Server Setup Beta package."
-        )
-    logger.warning(
-        "Ignoring legacy server mode in the regular desktop package; opening local client mode."
-    )
-    return settings.model_copy(
-        update={
-            "access_mode": "local",
-            "host": "127.0.0.1",
-            "public_base_url": None,
-            "application_secret": None,
-            "server_bootstrap_token": None,
-            "trusted_hosts": "",
-            "trusted_proxy_ips": "",
-        }
-    )
 
 
 def show_launcher_error(message: str) -> None:
@@ -142,183 +136,12 @@ def show_launcher_error(message: str) -> None:
     print(f"{title}: {message}", file=sys.stderr)
 
 
-def bind_server_socket(host: str, port: int) -> socket.socket:
-    family = socket.AF_INET6 if ":" in host else socket.AF_INET
-    server_socket = socket.socket(family, socket.SOCK_STREAM)
-    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    try:
-        server_socket.bind((host, port))
-        server_socket.listen(128)
-        server_socket.set_inheritable(True)
-    except OSError as exc:
-        server_socket.close()
-        requested = f"port {port}" if port else "a local port"
-        raise LauncherError(f"Personal Media Tracker could not use {requested}.") from exc
-    return server_socket
-
-
-def socket_port(server_socket: socket.socket) -> int:
-    return int(server_socket.getsockname()[1])
-
-
-def wait_for_health(url: str, *, timeout: float = 20.0) -> None:
-    deadline = time.monotonic() + timeout
-    last_error: Exception | None = None
-    while time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(f"{url}/health", timeout=0.5) as response:
-                if response.status == 200:
-                    return
-        except Exception as exc:
-            last_error = exc
-        time.sleep(0.05)
-    raise LauncherError(
-        "The local application server did not become ready. Open the logs folder for details."
-    ) from last_error
-
-
-class ServerController:
-    def __init__(self, app, host: str, port: int):
-        self.app = app
-        self.host = host
-        self.socket = bind_server_socket(host, port)
-        self.port = socket_port(self.socket)
-        # Wildcard addresses are valid bind targets but unreliable client targets:
-        # proxy-aware HTTP clients can route 0.0.0.0 externally. Always probe and
-        # publish the corresponding loopback address instead.
-        if host == "0.0.0.0":
-            display_host = "127.0.0.1"
-        elif host in {"::", "::1"}:
-            display_host = "[::1]"
-        else:
-            display_host = host
-        self.url = f"http://{display_host}:{self.port}"
-        self.server = uvicorn.Server(
-            uvicorn.Config(
-                app,
-                host=host,
-                port=self.port,
-                log_config=None,
-                access_log=False,
-                server_header=False,
-            )
-        )
-        self.thread = threading.Thread(
-            target=self.server.run,
-            kwargs={"sockets": [self.socket]},
-            name="watchtracker-local-server",
-            daemon=True,
-        )
-
-    def start(self, *, timeout: float = 20.0) -> None:
-        self.thread.start()
-        wait_for_health(self.url, timeout=timeout)
-
-    def stop(self, *, timeout: float = 10.0) -> None:
-        self.server.should_exit = True
-        if self.thread.is_alive():
-            self.thread.join(timeout)
-        with suppress(OSError):
-            self.socket.close()
-        if self.thread.is_alive():
-            raise LauncherError("The local application server did not stop cleanly.")
-
-
-class SingleInstance:
-    def __init__(self, settings: Settings):
-        settings.resolved_data_dir.mkdir(parents=True, exist_ok=True)
-        self.lock = FileLock(settings.instance_lock_path)
-        self.state_path = settings.instance_state_path
-
-    def acquire(self) -> None:
-        try:
-            self.lock.acquire(timeout=0)
-        except Timeout as exc:
-            raise LauncherError("Personal Media Tracker is already running.") from exc
-
-    def publish(self, url: str, *, native_window: bool = False) -> None:
-        temporary = self.state_path.with_suffix(".tmp")
-        temporary.write_text(
-            json.dumps(
-                {
-                    "url": url,
-                    "pid": os.getpid(),
-                    "native_window": native_window,
-                }
-            ),
-            encoding="utf-8",
-        )
-        os.replace(temporary, self.state_path)
-        if os.name != "nt":
-            self.state_path.chmod(0o600)
-
-    def existing_state(self) -> dict | None:
-        try:
-            value = json.loads(self.state_path.read_text(encoding="utf-8"))
-            url = str(value.get("url") or "")
-            parsed = urlsplit(url)
-            pid = int(value.get("pid") or 0)
-            if (
-                parsed.scheme == "http"
-                and parsed.hostname in {"127.0.0.1", "::1", "localhost"}
-                and pid > 1
-            ):
-                return {
-                    "url": url,
-                    "pid": pid,
-                    "native_window": value.get("native_window") is True,
-                }
-        except (OSError, TypeError, ValueError, json.JSONDecodeError):
-            pass
-        return None
-
-    def existing_url(self) -> str | None:
-        state = self.existing_state()
-        return str(state["url"]) if state else None
-
-    def release(self) -> None:
-        self.state_path.unlink(missing_ok=True)
-        if self.lock.is_locked:
-            self.lock.release()
-
-
-def activate_existing_instance(pid: int, *, appkit=None) -> bool:
-    """Bring an existing macOS native window forward without opening a browser."""
-    if (sys.platform != "darwin" and appkit is None) or pid <= 1:
-        return False
-    try:
-        if appkit is None:
-            import AppKit as appkit
-
-        application = appkit.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
-        if application is None:
-            return False
-        options = int(appkit.NSApplicationActivateAllWindows) | int(
-            appkit.NSApplicationActivateIgnoringOtherApps
-        )
-        return bool(application.activateWithOptions_(options))
-    except Exception:
-        return False
-
-
 def reopen_existing_instance(instance: SingleInstance, settings: Settings) -> bool:
     """Handle a duplicate launch without exposing a protected server loopback URL."""
-    state = instance.existing_state()
-    if state is None:
-        return False
-    if state["native_window"]:
-        if activate_existing_instance(int(state["pid"])):
-            return True
-        raise LauncherError(
-            "Personal Media Tracker is already running. Bring its existing window forward "
-            "from the Dock, or close it before opening the app again."
-        )
-    if settings.access_mode == "local":
-        webbrowser.open(frontend_url(str(state["url"])))
-        return True
-    raise LauncherError(
-        "PMT Server is already running in the background. Stop that headless server "
-        "before opening the desktop application."
+    return _reopen_existing_instance(
+        instance,
+        settings,
+        activator=activate_existing_instance,
     )
 
 
@@ -442,59 +265,6 @@ class DesktopBridge:
         finally:
             if temporary_destination is not None:
                 temporary_destination.unlink(missing_ok=True)
-
-
-def desktop_window_background(preferences: dict, *, system_dark: bool = False) -> str:
-    """Match native desktop chrome to the saved application background."""
-    theme = preferences.get("theme")
-    use_dark_background = theme == "dark" or (theme == "system" and system_dark)
-    background = "#151918" if use_dark_background else "#f4f2ed"
-    custom = preferences.get("background_color")
-    if isinstance(custom, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", custom):
-        if preferences.get("background_mode") == "full":
-            return custom.lower()
-        try:
-            strength = max(0.0, min(100.0, float(preferences.get("background_strength", 16))))
-        except (TypeError, ValueError):
-            strength = 16.0
-        ratio = strength / 100
-        custom_channels = [int(custom[index : index + 2], 16) for index in (1, 3, 5)]
-        base_channels = [int(background[index : index + 2], 16) for index in (1, 3, 5)]
-        blended = [
-            int(custom_value * ratio + base_value * (1 - ratio) + 0.5)
-            for custom_value, base_value in zip(custom_channels, base_channels, strict=True)
-        ]
-        return "#" + "".join(f"{channel:02x}" for channel in blended)
-    return background
-
-
-def macos_prefers_dark_appearance(*, appkit=None) -> bool:
-    """Resolve macOS' effective appearance for the desktop startup color."""
-    if sys.platform != "darwin" and appkit is None:
-        return False
-    try:
-        if appkit is None:
-            import AppKit as appkit
-
-        appearance = appkit.NSApplication.sharedApplication().effectiveAppearance()
-        match = appearance.bestMatchFromAppearancesWithNames_(
-            [appkit.NSAppearanceNameAqua, appkit.NSAppearanceNameDarkAqua]
-        )
-        return match == appkit.NSAppearanceNameDarkAqua
-    except Exception:
-        return False
-
-
-def desktop_window_dimension(stored: dict, name: str) -> int:
-    """Return a saved desktop dimension while upgrading the former default size."""
-    default = DEFAULT_DESKTOP_WINDOW_WIDTH if name == "width" else DEFAULT_DESKTOP_WINDOW_HEIGHT
-    try:
-        value = int(stored.get(name, default))
-    except (TypeError, ValueError):
-        return default
-    if value == LEGACY_DESKTOP_WINDOW_SIZE[name]:
-        return default
-    return max(value, MINIMUM_DESKTOP_WINDOW_SIZE[name])
 
 
 def prepare_macos_application_lifecycle(*, cocoa=None) -> bool:
@@ -639,27 +409,6 @@ def set_macos_application_icon(
         return True
     except Exception:
         return False
-
-
-def _saved_server_window_url(
-    settings: Settings,
-    local_url: str,
-    *,
-    client: RemoteDeviceClient | None = None,
-) -> str | None:
-    """Prepare an enabled saved server account for the installed app window."""
-    client = client or RemoteDeviceClient(RemoteProfileStore(settings.remote_client_path))
-    profiles = client.store.enabled_profiles()
-    if not profiles:
-        return None
-    profile, handoff = client.browser_handoff(profiles[0].id)
-    desktop_platform = {
-        "darwin": "macos",
-        "win32": "windows",
-    }.get(sys.platform, "linux")
-    query = urlencode({"desktop": desktop_platform, "client_return": local_url})
-    fragment = urlencode({"native-session": handoff})
-    return f"{profile.base_url}/?{query}#{fragment}"
 
 
 def _run_webview(
@@ -942,10 +691,25 @@ def main(argv: list[str] | None = None) -> int:
     settings = regular_desktop_settings(settings, command=arguments.command)
     if arguments.command == "desktop-readiness":
         if sys.platform == "darwin":
-            try:
-                import webview  # noqa: F401
-            except Exception as exc:
-                raise LauncherError("The macOS desktop window backend is unavailable.") from exc
+            bundle_path = running_bundle_path()
+            has_swift_host = bool(
+                bundle_path
+                and (bundle_path / "Contents" / "MacOS" / "Personal Media Tracker").is_file()
+                and (
+                    (bundle_path / "Contents" / "Resources" / "pmt-core" / "pmt-core").is_file()
+                    or (
+                        bundle_path / "Contents" / "Helpers" / "pmt-core" / "pmt-core"
+                    ).is_file()
+                )
+                and importlib.util.find_spec("watchtracker.desktop_runtime") is not None
+            )
+            if not has_swift_host:
+                try:
+                    import webview  # noqa: F401
+                except Exception as exc:
+                    raise LauncherError(
+                        "The macOS desktop window backend is unavailable."
+                    ) from exc
         else:
             # This command runs in a headless release runner. Importing Qt's
             # WebEngine module there can fail while loading display/graphics

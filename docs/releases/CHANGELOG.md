@@ -2,6 +2,16 @@
 
 All notable changes follow semantic versioning.
 
+## 3.2.1 — 2026-12-03
+
+> macOS Silicon (`arm64`) now ships a native `Swift/AppKit` + `WKWebView` desktop host.
+> Windows and Linux native packages remain known-broken pending dedicated native hosts; use Docker/browser mode on those platforms. New PMT Server Beta publication remains paused.
+
+- Replaced the macOS `PyWebView`/`PyObjC` wrapper with a native `Swift/AppKit` + `WKWebView` host supervising headless `pmt-core` (`56.5 MB` uncompressed `.app` vs `58.4 MB` in v3.2.0).
+- Improved warm core readiness to `560.5 / 583.1 / 856.3 ms` across `0 / 500 / 5,000` entries (~44–45% faster than v3.2.0 `--smoke-test`), cut warm database verification (`94.4 → 3.9 ms`) and taxonomy refresh (`267.6 → 43.1 ms`), and reduced Music artwork decode times (`29.1 / 35.9 → 16.7 / 21.8 ms`).
+- Added transport-neutral `window.PMTNativeHost` bridge, stricter native-host CSP, persisted device-local workspace/pagination prefs, and clean single-instance / menu-bar command integration.
+- Fixed modal `<dialog>` `pointer-events` lockups under `WKWebView`, aligned `28pt` title-bar drag clearance, and removed the persistent Library metadata-fill banner while enrichment continues in the background.
+
 ## 3.2.0 — 2026-11-03
 
 > macOS remains the only recommended native package; Windows and Linux native builds

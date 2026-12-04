@@ -28,6 +28,7 @@ secrets.env
 /music.json
 /metrics.json
 /metrics-webkit.json
+/metrics-candidate-webkit.json
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
