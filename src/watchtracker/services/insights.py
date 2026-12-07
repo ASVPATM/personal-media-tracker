@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session, selectinload
 from watchtracker.authorization import Principal, current_user_id
 from watchtracker.models import CatalogItem, EpisodeRecord, SeasonRecord, WatchEntry
 from watchtracker.services.entries import serialize_entry
+from watchtracker.services.insight_projection import insight_entries
+from watchtracker.taxonomy import effective_values
 
 Period = Literal["all", "year", "90d", "30d", "custom"]
 Aggregation = Literal["auto", "week", "month", "year"]
@@ -74,7 +76,11 @@ def _in_range(value: date | None, start: date | None, end: date | None) -> bool:
 
 
 def _effective_genres(entry: WatchEntry) -> list[str]:
-    return list(serialize_entry(entry, include_events=False).effective_genres)
+    return effective_values(
+        entry.catalog_item.normalized_genres or [],
+        entry.genre_additions or [],
+        entry.genre_removals or [],
+    )
 
 
 def _matches(entry: WatchEntry, filters: InsightFilters) -> bool:
@@ -564,7 +570,7 @@ def calculate_insights(
     filters: InsightFilters,
     principal: Principal | None = None,
 ) -> dict[str, Any]:
-    entries = _entries(session, principal)
+    entries = insight_entries(session, principal)
     rows, start, end = _scope(entries, filters, today)
     activity_rows = [row for row in rows if row["title_events"] or row["episode_events"]]
     summary = _summary(rows)

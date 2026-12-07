@@ -31,8 +31,13 @@ from fastapi import (
 )
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    StreamingResponse,
+)
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -240,6 +245,7 @@ from watchtracker.services.settings import SettingsWriteError, persist_env_value
 from watchtracker.services.stats import calculate_stats
 from watchtracker.services.sync import SyncService
 from watchtracker.services.updates import UpdateCheckError, UpdateDownloadError, UpdateService
+from watchtracker.static_assets import AssetFiles
 from watchtracker.tailscale_access import (
     TailscaleAccessError,
     TailscaleAccessManager,
@@ -793,7 +799,13 @@ def create_app(
         elif request.url.path.startswith("/static/"):
             # Keep reusable assets, but revalidate them on reload. Artwork has
             # separate, long-lived API caching and is deliberately unaffected.
-            response.headers["Cache-Control"] = "no-cache"
+            response.headers["Cache-Control"] = (
+                "public, max-age=31536000, immutable"
+                if response.status_code in {200, 304}
+                and request.query_params.get("v") == frontend.assets.get(request.url.path)
+                and request.url.path in frontend.assets
+                else "no-cache"
+            )
         return response
 
     @app.exception_handler(Exception)
@@ -1769,6 +1781,39 @@ def create_app(
         principal: Principal = Depends(request_principal),
     ):
         return await effective_metadata(principal).search(q, media_type)
+
+    @app.get("/api/search/stream")
+    async def search_stream(
+        q: Annotated[str, Query(min_length=1, max_length=200)],
+        media_type: Literal["movie", "tv", "anime"] | None = None,
+        principal: Principal = Depends(request_principal),
+    ):
+        scoped = effective_metadata(principal)
+
+        async def events():
+            progress = getattr(scoped, "search_progress", None)
+            if progress:
+                async for snapshot in progress(q, media_type):
+                    yield json.dumps(snapshot, ensure_ascii=False) + "\n"
+            else:
+                response = await scoped.search(q, media_type)
+                yield (
+                    json.dumps(
+                        {
+                            **response.model_dump(mode="json"),
+                            "completed": 1,
+                            "total": 1,
+                            "complete": True,
+                        }
+                    )
+                    + "\n"
+                )
+
+        return StreamingResponse(
+            events(),
+            media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
 
     @app.get("/api/metadata/localized-metadata")
     async def localized_search_metadata(
@@ -3423,6 +3468,26 @@ def create_app(
             raise HTTPException(422, "Select an image supplied for this title.")
         return service.set_poster_override(entry_id, payload.poster_url)
 
+    @app.get("/api/list-summaries")
+    def media_list_summaries(
+        sort: Literal["name", "created_at", "updated_at"] = "created_at",
+        direction: Literal["asc", "desc"] = "asc",
+        session: Session = Depends(session_dependency),
+    ):
+        return MediaListService(session).summaries(sort=sort, direction=direction)
+
+    @app.get("/api/lists/{list_id}/candidates")
+    def media_list_candidates(
+        list_id: str,
+        q: str = Query(default="", max_length=300),
+        page: int = Query(default=1, ge=1),
+        page_size: int = Query(default=20, ge=1, le=50),
+        session: Session = Depends(session_dependency),
+    ):
+        return MediaListService(session).candidates(
+            list_id, q=q, page=page, page_size=page_size
+        )
+
     @app.get("/api/lists", response_model=list[MediaListOut])
     def media_lists(
         sort: Literal["name", "created_at", "updated_at"] = "created_at",
@@ -3988,7 +4053,7 @@ def create_app(
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", AssetFiles(directory=STATIC_DIR), name="static")
     frontend = load_frontend(STATIC_DIR)
 
     @app.get("/", include_in_schema=False)

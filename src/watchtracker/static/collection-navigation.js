@@ -1,10 +1,11 @@
 /* Short-lived, principal-bound page snapshots; speculative work never owns navigation. */
 window.PMTCollectionNavigation = {create() {
-  let revision = 0, controller = null, speculative = null, family = "", epoch = 0;
+  let revision = 0, controller = null, speculative = null, epoch = 0, activePrincipal = null;
   const pages = new Map(), metrics = {hits: 0, misses: 0, warmed: 0, speculativeCovers: 0, jsonMs: 0, renderMs: 0, navigations: 0};
   let started = 0;
-  const reset = () => { epoch++; speculative?.abort(); speculative = null; pages.clear(); family = ""; };
-  const abort = () => { revision++; controller?.abort(); controller = null; reset(); };
+  const principalOf = scope => String(scope || "").split(":")[0];
+  const reset = () => { epoch++; speculative?.abort(); speculative = null; activePrincipal = null; pages.clear(); };
+  const abort = ({clear = false} = {}) => { revision++; controller?.abort(); controller = null; speculative?.abort(); speculative = null; if (clear) reset(); };
   const allowed = () => {
     const connection = navigator.connection;
     if (document.hidden || document.querySelector("dialog[open]") || connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType)) return false;
@@ -15,19 +16,25 @@ window.PMTCollectionNavigation = {create() {
   };
   const keyFor = (scope, url) => {
     const parsed = new URL(url, location.origin);
-    const number = Number(parsed.searchParams.get("page") || 1);
-    parsed.searchParams.delete("page"); parsed.searchParams.sort();
-    const next = `${scope}:${parsed.pathname}?${parsed.searchParams}`;
-    if (next !== family) { reset(); family = next; }
-    return number;
+    parsed.searchParams.sort();
+    return `${scope}:${parsed.pathname}?${parsed.searchParams}`;
   };
   const store = (number, data, expectedEpoch) => {
     if (epoch !== expectedEpoch || JSON.stringify(data).length > 512 * 1024) return;
     pages.set(number, {data: structuredClone(data), expires: performance.now() + 15000});
-    while (pages.size > 3) pages.delete(pages.keys().next().value);
+    while (pages.size > 6) pages.delete(pages.keys().next().value);
   };
-  document.addEventListener("pmt-data-changed", reset);
-  document.addEventListener("pmt-principal-changed", abort);
+  document.addEventListener("pmt-data-changed", event => {
+    const path = event.detail?.path;
+    if (!path) { reset(); return; }
+    if (/^\/api\/(?:settings|entries|ratings|series|lists|v1\/lists)(?:\/|$)/.test(path)) return;
+    const domain = path.match(/^\/api\/(music|books)\//)?.[1];
+    if (domain) {
+      epoch++; speculative?.abort(); speculative = null;
+      for (const key of pages.keys()) if (key.includes(`:${domain}:`)) pages.delete(key);
+    } else reset();
+  });
+  document.addEventListener("pmt-principal-changed", () => abort({clear: true}));
   document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
   return {
     get revision() { return revision; }, get controller() { return controller; },
@@ -35,6 +42,9 @@ window.PMTCollectionNavigation = {create() {
     end(value) { if (value === revision) { controller = null; metrics.renderMs = performance.now() - started; } },
     abort, invalidate: reset,
     async read(scope, url, fetchPage, {signal, fresh = false} = {}) {
+      const principal = principalOf(scope);
+      if (activePrincipal !== null && activePrincipal !== principal) reset();
+      activePrincipal = principal;
       const number = keyFor(scope, url), current = pages.get(number), expectedEpoch = epoch;
       if (!fresh && current && current.expires > performance.now()) { metrics.hits++; return structuredClone(current.data); }
       metrics.misses++;

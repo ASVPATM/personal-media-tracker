@@ -6,28 +6,32 @@
   <meta name="description" content="A private, local-first movie, TV, and anime watch diary.">
   <title>Personal Media Tracker</title>
   <link id="app-favicon" rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <script src="/static/theme-init.js?v=3.2.1"></script>
-  <link rel="stylesheet" href="/static/styles.css?v=3.2.1">
-  <link rel="stylesheet" href="/static/media-tiles.css?v=3.2.1">
-  <link rel="stylesheet" href="/static/music.css?v=3.2.1">
-  <link rel="stylesheet" href="/static/surfaces.css?v=3.2.1">
-  <script src="/static/locales/fr.js?v=3.2.1"></script>
-  <script src="/static/locales/zh-CN.js?v=3.2.1"></script>
-  <script src="/static/locales/metadata.js?v=3.2.1"></script>
-  <script src="/static/locales/music.js?v=3.2.1"></script>
-  <script src="/static/collection-taxonomy.js?v=3.2.1" defer></script>
-  <script src="/static/artwork-palette.js?v=3.2.1" defer></script>
-  <script src="/static/native-host.js?v=3.2.1" defer></script>
-  <script src="/static/native-dialogs.js?v=3.2.1" defer></script>
-  <script src="/static/overflow-fades.js?v=3.2.1" defer></script>
-  <script src="/static/collection-images.js?v=3.2.1" defer></script>
-  <script src="/static/collection-navigation.js?v=3.2.1" defer></script>
-  <script src="/static/collection-review.js?v=3.2.1" defer></script>
-  <script src="/static/collection-maintenance.js?v=3.2.1" defer></script>
-  <script src="/static/music.js?v=3.2.1" defer></script>
-  <script src="/static/media-tiles.js?v=3.2.1" defer></script>
-  <script src="/static/collection-settings.js?v=3.2.1" defer></script>
-  <script src="/static/app.js?v=3.2.1" defer></script>
+  <script src="/static/theme-init.js?v=3.2.2"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=3.2.2">
+  <link rel="stylesheet" href="/static/media-tiles.css?v=3.2.2">
+  <link rel="stylesheet" href="/static/music.css?v=3.2.2">
+  <link rel="stylesheet" href="/static/surfaces.css?v=3.2.2">
+  <meta name="pmt-locale-fr" data-src="/static/locales/fr.js?v=3.2.2">
+  <meta name="pmt-locale-zh-CN" data-src="/static/locales/zh-CN.js?v=3.2.2">
+  <script src="/static/locales/metadata.js?v=3.2.2"></script>
+  <script src="/static/locales/music.js?v=3.2.2"></script>
+  <script src="/static/collection-taxonomy.js?v=3.2.2" defer></script>
+  <script src="/static/artwork-palette.js?v=3.2.2" defer></script>
+  <script src="/static/native-host.js?v=3.2.2" defer></script>
+  <script src="/static/native-dialogs.js?v=3.2.2" defer></script>
+  <script src="/static/overflow-fades.js?v=3.2.2" defer></script>
+  <script src="/static/collection-images.js?v=3.2.2" defer></script>
+  <script src="/static/collection-navigation.js?v=3.2.2" defer></script>
+  <script src="/static/collection-review.js?v=3.2.2" defer></script>
+  <script src="/static/collection-maintenance.js?v=3.2.2" defer></script>
+  <script src="/static/music.js?v=3.2.2" defer></script>
+  <script src="/static/media-tiles.js?v=3.2.2" defer></script>
+  <script src="/static/collection-settings.js?v=3.2.2" defer></script>
+  <script src="/static/locale-loader.js?v=3.2.2" defer></script>
+  <script src="/static/metadata-search.js?v=3.2.2" defer></script>
+  <script src="/static/lists.js?v=3.2.2" defer></script>
+  <script src="/static/rankings.js?v=3.2.2" defer></script>
+  <script src="/static/app.js?v=3.2.2" defer></script>
 </head>
 <body>
   <div class="native-titlebar-drag" aria-hidden="true">
@@ -209,6 +213,7 @@
       </form>
       <p id="rankings-help" class="hint">Ranked by your personal 1–10 rating. Optional technical refinement can be enabled in Settings without changing these ratings.</p>
       <div id="rankings-list" class="rankings-list" aria-busy="true"></div>
+      <nav id="rankings-pagination" class="pagination" aria-label="Rankings pages" data-flow-id="rankings-pagination"></nav>
     </section>
 
     <section id="lists-view" class="app-view" aria-labelledby="lists-heading" hidden>
@@ -583,6 +588,7 @@ Rules:
   <dialog id="entry-dialog" class="wide-dialog entry-dialog detail-window">
     <div class="detail-main">
     <form method="dialog" class="dialog-head"><div class="detail-title"><h2 id="entry-dialog-title" translate="no">Entry details</h2><span id="entry-community-score" class="detail-community-score" hidden></span></div><button autofocus aria-label="Close" class="icon-button dialog-close"><svg aria-hidden="true"><use href="#icon-close"></use></svg></button></form>
+    <div id="entry-loading" class="message" hidden></div>
     <div class="entry-dialog-shell">
     <aside id="entry-dialog-art" class="entry-dialog-art" aria-label="Title artwork"></aside>
     <div class="entry-dialog-content">

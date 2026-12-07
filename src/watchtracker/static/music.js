@@ -8,6 +8,9 @@
   const fields = ["title", "artist", "year", "release_type", "status", "rating", "favorite", "genres", "subgenres", "tags", "notes", "artwork_url", "artwork_data", "provider_id", "release_group_id", "tracks", "description", "publisher", "isbn", "page_count", "current_page", "work_id", "chapters", "edition_info", "completion_count", ...overrideFields];
   let mode = "screen", page = 1, pages = 0, searchRevision = 0, searchController = null;
   let editor = null, baseline = "", artworkData = null, selectedList = null, listRows = [], importDraft = null;
+  const workspaceStates = new Map();
+  let restoreScroll = null;
+  document.addEventListener("pmt-principal-changed", () => { workspaceStates.clear(); screenUrl = null; visibleRows = []; $("#music-content")?.replaceChildren(); });
   let screenUrl = null, busy = false, importRevision = 0;
   let importDomain = null, importCommitting = false;
   let preferences = {}, visibleRows = [], searchPurpose = "metadata", searchTimer = null;
@@ -87,6 +90,11 @@
   }
   function setMode(value) {
     const previous = mode;
+    if (["music", "books"].includes(previous) && previous !== value && $("#music-query")) {
+      workspaceStates.set(previous, {page, view: state.view, query: $("#music-query").value,
+        status: $("#music-status").value, sort: $("#music-sort").value, sortDirection,
+        selectedList, listSort, listDirection, listeningScope, scroll: window.scrollY});
+    }
     mode = ["music", "books"].includes(value) ? value : "screen";
     if (previous !== mode) {
       requests.abort(); searchRevision++; searchController?.abort();
@@ -121,11 +129,18 @@
     $$(".music-dialog[open]").forEach(dialog => dialog.close());
     setMode(value);
     if (persistPreference) window.saveDeviceUiPreference?.({workspace: mode});
-    page = 1; selectedList = null; listRows = []; editor = null;
-    $("#music-query").value = ""; $("#music-status").value = ""; $("#music-sort").value = "recent";
+    const saved = workspaceStates.get(mode);
+    page = saved?.page || 1; selectedList = saved?.selectedList || null; listRows = []; editor = null;
+    sortDirection = saved?.sortDirection || "desc"; listeningScope = saved?.listeningScope || "all";
+    listSort = saved?.listSort || "name"; listDirection = saved?.listDirection || "asc";
+    $("#music-query").value = saved?.query || ""; $("#music-status").value = saved?.status || ""; $("#music-sort").value = saved?.sort || "recent";
     $("#music-content").replaceChildren();
     settings();
-    if (active()) switchView("music_library", {push: true, scrollTop: true});
+    if (active()) {
+      state.view = musicViews.has(saved?.view) ? saved.view : "music_library";
+      restoreScroll = saved?.scroll || 0;
+      switchView(state.view, {push: true, scrollTop: false});
+    }
     else {
       if (screenUrl) { history.pushState(navigationHistoryState(), "", `${location.pathname}${screenUrl}`); restoreNavigationState(); applyNavigationControls(); }
       switchView(musicViews.has(state.view) ? "library" : state.view, {push: !screenUrl, scrollTop: true});
@@ -185,14 +200,14 @@
   function cards(items) {
     const ranking = state.view === "music_rankings", reveal = Boolean(preferences[`${mode}_artwork_reveal`]) && !ranking;
     return `<div class="music-grid ${ranking ? "rankings-list music-ranking-grid" : "library grid"} ${reveal ? "music-reveal-grid" : ""}">${items.map((row, index) => {
-      if (ranking) return `<article class="music-card ranking-tile" data-music-id="${row.id}" data-cover="${html(row.cover_url || "")}"><span class="ranking-position music-rank">${(page - 1) * pageSize + index + 1}</span><div class="poster music-cover-button">${cover(row.cover_url, row.title)}</div><div class="ranking-copy"><h3 translate="no">${html(row.title)}</h3><p class="entry-meta">${row.year || "—"} · ${html(mediaTypeLabel(row))}</p><p class="music-card-artist" translate="no">${html(row.artist)}</p></div><div class="ranking-scores personal"><span><small>${html(t("Personal rating"))}</small><strong class="music-rating">${row.rating == null ? "—" : row.rating}</strong></span></div><div class="ranking-footer"><button type="button" class="quiet media-info-button" data-open-music="${row.id}" aria-label="${html(t("Album details"))}: ${html(row.title)}">${icon("info")}</button></div></article>`;
+      if (ranking) return `<article class="music-card ranking-tile" data-music-id="${row.id}" data-cover="${html(row.cover_url || "")}"><span class="ranking-position music-rank">${(page - 1) * pageSize + index + 1}</span><div class="poster music-cover-button">${cover(row.cover_url, row.title, [], {thumbnail: true})}</div><div class="ranking-copy"><h3 translate="no">${html(row.title)}</h3><p class="entry-meta">${row.year || "—"} · ${html(mediaTypeLabel(row))}</p><p class="music-card-artist" translate="no">${html(row.artist)}</p></div><div class="ranking-scores personal"><span><small>${html(t("Personal rating"))}</small><strong class="music-rating">${row.rating == null ? "—" : row.rating}</strong></span></div><div class="ranking-footer"><button type="button" class="quiet media-info-button" data-open-music="${row.id}" aria-label="${html(t("Album details"))}: ${html(row.title)}">${icon("info")}</button></div></article>`;
       const terms = taxonomy(row), signals = [...terms.genres, ...terms.subgenres].slice(0, 2);
       const copy = `<div class="entry-copy music-card-copy"><h3 translate="no">${html(row.title)}</h3><p class="entry-meta music-card-meta">${row.year || "—"} · ${html(mediaTypeLabel(row))}</p><p class="music-card-artist" translate="no">${html(row.artist)}</p></div>`;
       const badges = `<div class="entry-signals music-card-signals">${row.status !== "collected" ? `<span class="chip status-chip">${html(t(statusLabels[row.status]))}</span>` : ""}${signals.map(term => `<span class="chip genre-chip" translate="no" data-collection-taxonomy="${html(JSON.stringify([term.label]))}">${html(taxonomyLabel(term.label))}</span>`).join("")}</div>`;
       const progress = mode === "books" && row.current_page != null ? `<span class="card-episode-progress music-page-progress" aria-label="${html(t("Current page"))}: ${row.current_page}${row.page_count ? ` / ${row.page_count}` : ""}"><span><strong>${row.current_page}</strong>/${row.page_count || "—"}</span></span>` : "";
       const count = preferences[`${mode}_show_counts`] && row.completion_count != null ? `<span class="chip collection-count-chip">${row.completion_count} ${html(t(isBooks() ? "reads" : "listens"))}</span>` : "";
       const actions = `<div class="entry-actions music-card-footer">${count}${progress}<button type="button" class="favorite-toggle music-heart ${row.favorite ? "active" : ""}" data-favorite-music="${row.id}" aria-pressed="${row.favorite}" aria-label="${html(t("Favorite"))}: ${html(row.title)}">${icon("heart")}</button><button type="button" class="quiet media-info-button" data-open-music="${row.id}" aria-label="${html(t("Album details"))}: ${html(row.title)}">${icon("info")}</button></div>`;
-      const art = reveal ? `<button type="button" class="poster music-cover-button" data-reveal-music aria-expanded="false" aria-controls="music-copy-${row.id}" aria-label="${html(t("Reveal details"))}: ${html(row.title)}">${cover(row.cover_url, row.title)}</button>` : `<div class="poster music-cover-button">${cover(row.cover_url, row.title)}</div>`;
+      const art = reveal ? `<button type="button" class="poster music-cover-button" data-reveal-music aria-expanded="false" aria-controls="music-copy-${row.id}" aria-label="${html(t("Reveal details"))}: ${html(row.title)}">${cover(row.cover_url, row.title, [], {thumbnail: true})}</button>` : `<div class="poster music-cover-button">${cover(row.cover_url, row.title, [], {thumbnail: true})}</div>`;
       const card = `<article class="music-card entry-card media-regular-card status-${html(row.status)} ${reveal ? "music-reveal-card" : ""}" data-music-id="${row.id}" data-cover="${html(row.cover_url || "")}">${art}${reveal ? `<div class="music-reveal-panel" id="music-copy-${row.id}">${copy}${badges}${actions}</div>` : copy + badges + actions}</article>`;
       return selectedList ? `<div class="collection-list-item">${card}<button type="button" class="quiet-danger list-remove-button" data-remove-collection-item="${row.id}" aria-label="${html(t("Remove from list"))}: ${html(row.title)}">${html(t("Remove from list"))}</button></div>` : card;
     }).join("")}</div>`;
@@ -375,7 +390,7 @@
       if (revision !== requests.revision || error.name === "AbortError") return;
       if (paged) page = renderedPage;
       showMessage($("#music-state"), error.message, true);
-    } finally { if (revision === requests.revision) { requests.end(revision); content.setAttribute("aria-busy", "false"); } }
+    } finally { if (revision === requests.revision) { requests.end(revision); content.setAttribute("aria-busy", "false"); if (restoreScroll !== null) { window.scrollTo({top: restoreScroll, behavior: "auto"}); restoreScroll = null; } } }
   }
   function trackRow(track = {}) {
     const tr = document.createElement("tr");

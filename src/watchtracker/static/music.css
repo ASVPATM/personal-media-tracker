@@ -71,9 +71,13 @@
 .music-ranking-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-4); }
 :root[data-workspace="music"] #music-view .music-card:not(.music-reveal-card) { min-height: 180px; }
 :root[data-workspace="music"] #music-view .music-card.media-regular-card:not(.music-reveal-card) { height: 202px; min-height: 202px; grid-template-rows: auto auto minmax(0, 1fr); }
-:root[data-workspace="music"] #music-view .music-card:not(.music-reveal-card) .music-card-copy h3 { -webkit-line-clamp: 2; }
-:root[data-workspace="music"] #music-view .music-card:not(.music-reveal-card) .music-card-signals { max-height: 100%; overflow: hidden; }
-:root[data-workspace="music"] #music-view .music-card:not(.music-reveal-card) .genre-chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-workspace="books"] #music-view .music-card.media-regular-card:not(.music-reveal-card) { grid-template-rows: auto auto minmax(0, 1fr); }
+@media (min-width: 721px) {
+  :root[data-workspace="books"] #music-view .music-card.media-regular-card:not(.music-reveal-card) { height: 238px; min-height: 238px; }
+}
+:root:is([data-workspace="music"], [data-workspace="books"]) #music-view .music-card:not(.music-reveal-card) .music-card-copy h3 { -webkit-line-clamp: 2; }
+:root:is([data-workspace="music"], [data-workspace="books"]) #music-view .music-card:not(.music-reveal-card) .music-card-signals { max-height: 100%; overflow: hidden; }
+:root:is([data-workspace="music"], [data-workspace="books"]) #music-view .music-card:not(.music-reveal-card) .genre-chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-workspace="music"] #music-view .music-card > .poster { height: auto; min-height: 0; aspect-ratio: 1; align-self: start; }
 :root[data-workspace="music"] #music-view .music-card.music-reveal-card { aspect-ratio: 1; }
 :root[data-workspace="music"] #music-editor .music-cover.poster { aspect-ratio: 1; }

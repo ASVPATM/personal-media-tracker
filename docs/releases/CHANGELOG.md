@@ -2,6 +2,16 @@
 
 All notable changes follow semantic versioning.
 
+## 3.2.2 — 2026-12-06
+
+> macOS Silicon (`arm64`) ships the native `Swift/AppKit` + `WKWebView` desktop host.
+> Windows and Linux native packages remain known-broken pending dedicated native hosts; use Docker/browser mode on those platforms. New PMT Server Beta publication remains paused.
+
+- Fixed the `v3.2.1` CI browser E2E failures (`books-1440`/`books-390` regular-card height parity and async Library reload timing in artwork hover controls) and prevented the concurrent `RecommendationService.preference_row` SQLite race via savepoint `IntegrityError` recovery.
+- Cut 5,000-entry WebKit interaction latency across heavy paths: five-item list (`1,229 → 51 ms`, `53 → 2` API calls, `7.3 MB → 13.1 KB` decoded JSON), paginated personal Rankings (`1,313 → 78 ms`, `7.1 MB → 46.6 KB`), Insights via Core SQL projections (`690 → 252 ms`), and cached Music page navigation (`30 ms`, `0` API calls).
+- Added streaming progressive metadata search (`/api/search/stream`), `/api/list-summaries` & paginated `/api/lists/{id}/candidates`, `?w={320,480,800}` thumbnail sizing, gzip-compressed immutable static assets, lazy-loaded French/Chinese locale packs, and deferred post-readiness metadata enrichment with 24-hour automatic cooldowns.
+- Updated `filelock` to 4.3.3 and excluded generated Swift build output from source packages.
+
 ## 3.2.1 — 2026-12-03
 
 > macOS Silicon (`arm64`) now ships a native `Swift/AppKit` + `WKWebView` desktop host.

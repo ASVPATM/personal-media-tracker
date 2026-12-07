@@ -131,8 +131,16 @@
     if (language === "fr" && key === "history") return "Histoire";
     if (language === "fr" && key === "drama") return "Drame";
     const dictionary = window.PMT_LOCALES?.[language] || {};
-    if (!translationKeys.has(language)) translationKeys.set(language, new Map(Object.keys(dictionary).map(term => [clean(term).toLocaleLowerCase("en"), term])));
-    return capitalize(dictionary[translationKeys.get(language).get(key)] || value, language);
+    const size = Object.keys(dictionary).length;
+    const cached = translationKeys.get(language);
+    if (!cached || cached.dictionary !== dictionary || cached.size !== size) {
+      translationKeys.set(language, {
+        dictionary,
+        size,
+        keys: new Map(Object.keys(dictionary).map(term => [clean(term).toLocaleLowerCase("en"), term])),
+      });
+    }
+    return capitalize(dictionary[translationKeys.get(language).keys.get(key)] || value, language);
   }
   function capitalize(value, language = document.documentElement.lang || "en") {
     // Presentation only: retain acronyms, internal capitals and source spelling.

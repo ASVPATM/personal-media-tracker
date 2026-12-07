@@ -253,9 +253,16 @@ class MetadataService:
         return None
 
     async def search(self, query: str, media_type: str | None = None) -> SearchResponse:
+        # Complete API retains its existing semantics for automatic resolution.
+        final = SearchResponse(results=[], warnings=[])
+        async for update in self.search_progress(query, media_type, timeout=None):
+            final = SearchResponse(results=update["results"], warnings=update["warnings"])
+        return final
+
+    async def search_progress(
+        self, query: str, media_type: str | None = None, *, timeout: float | None = 8.0
+    ):
         query = " ".join(query.split())
-        if len(query) < 1:
-            return SearchResponse(results=[], warnings=[])
         warnings: list[str] = []
         requests: list[tuple[Any, str]] = []
         requested_types = ("movie", "tv", "anime") if media_type is None else (media_type,)
@@ -276,36 +283,65 @@ class MetadataService:
                     requests.append((provider, requested_type))
                     seen_requests.add(key)
 
-        outcomes = await asyncio.gather(
-            *(provider.search(query, requested_type) for provider, requested_type in requests),
-            return_exceptions=True,
-        )
+        if not query:
+            requests = []
         results: list[SearchResult] = []
-        tmdb_movie_failed = False
-        for (provider, requested_type), outcome in zip(requests, outcomes, strict=True):
-            name = provider.definition.slug
-            if isinstance(outcome, Exception):
-                if name == "mal":
-                    self._jikan_unavailable_until = time.monotonic() + 60
-                if name == "tmdb" and requested_type == "movie":
-                    tmdb_movie_failed = True
-                warnings.append(
-                    f"{self._display_name(name)} search is temporarily unavailable."
-                )
-                continue
-            results.extend(outcome)
+        tasks = set()
+        completed = 0
+        total = len(requests)
 
-        if (
-            (media_type in {None, "movie"})
-            and self.tmdb is not None
-            and tmdb_movie_failed
-            and self.wikidata is not None
-        ):
+        async def run(provider, requested_type):
             try:
-                results.extend(await self.wikidata.search(query, "movie"))
-            except Exception:
-                warnings.append("Wikidata search is temporarily unavailable.")
+                outcome = await asyncio.wait_for(
+                    provider.search(query, requested_type), timeout
+                )
+            except Exception as exc:
+                outcome = exc
+            return provider, requested_type, outcome
 
+        def snapshot():
+            response = self._search_response(query, media_type, results, warnings)
+            return {
+                **response.model_dump(mode="json"),
+                "completed": completed,
+                "total": total,
+                "complete": not tasks,
+            }
+
+        try:
+            tasks = {asyncio.create_task(run(provider, kind)) for provider, kind in requests}
+            yield snapshot()
+            while tasks:
+                done, tasks = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                for task in done:
+                    provider, requested_type, outcome = task.result()
+                    completed += 1
+                    name = provider.definition.slug
+                    if isinstance(outcome, Exception):
+                        if name == "mal":
+                            self._jikan_unavailable_until = time.monotonic() + 60
+                        warnings.append(
+                            f"{self._display_name(name)} search is temporarily unavailable."
+                        )
+                        if (
+                            name == "tmdb"
+                            and requested_type == "movie"
+                            and self.wikidata is not None
+                        ):
+                            fallback = self.registry.for_result("wikidata")
+                            if fallback is not None:
+                                tasks.add(asyncio.create_task(run(fallback, "movie")))
+                                total += 1
+                    else:
+                        results.extend(outcome)
+                yield snapshot()
+        finally:
+            for task in tasks:
+                task.cancel()
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _search_response(self, query, media_type, results, warnings):
         provider_priority = self._provider_priority(media_type)
         results = cluster_search_results(results, provider_priority=provider_priority)
         normalized_query = normalize_title(query)

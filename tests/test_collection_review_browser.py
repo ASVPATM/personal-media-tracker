@@ -131,7 +131,7 @@ def test_navigation_cache_has_principal_boundary_and_bounded_pages(page):
       return {calls, before, owner, after:cache.diagnostics(), aborted:started.controller.signal.aborted};
     }""")
     assert result["calls"] == 21
-    assert result["before"]["snapshots"] == 3 and result["before"]["hits"] == 1
+    assert result["before"]["snapshots"] == 6 and result["before"]["hits"] == 1
     assert result["owner"]["snapshots"] == 1
     assert result["after"]["snapshots"] == 0 and result["aborted"]
 

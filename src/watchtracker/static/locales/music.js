@@ -1,6 +1,8 @@
 // Music uses the same data-only localization system as the screen workspace.
 (() => {
   const rows = [
+    ["Rankings pages", "Pages du classement", "排名分页"],
+    ["Search interrupted. Try again.", "Recherche interrompue. Réessayez.", "搜索中断。请重试。"],
     ["Interface transparency", "Transparence de l’interface", "界面透明度"],
     ["Air date TBA", "Date de diffusion à confirmer", "播出日期待定"],
     ["Episode progress", "Progression des épisodes", "剧集进度"],

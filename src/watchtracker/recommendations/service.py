@@ -104,11 +104,19 @@ class RecommendationService:
     @staticmethod
     def preference_row(session: Session, user_id: str) -> UserRecommendationPreference:
         row = session.get(UserRecommendationPreference, user_id)
-        if row is None:
-            row = UserRecommendationPreference(user_id=user_id)
-            session.add(row)
-            session.flush()
-        return row
+        if row is not None:
+            return row
+        try:
+            with session.begin_nested():
+                row = UserRecommendationPreference(user_id=user_id)
+                session.add(row)
+                session.flush()
+                return row
+        except IntegrityError:
+            row = session.get(UserRecommendationPreference, user_id, populate_existing=True)
+            if row is None:
+                raise
+            return row
 
     def preference_payload(
         self, row: UserRecommendationPreference, *, effective_for_build: bool = True

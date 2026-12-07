@@ -233,7 +233,7 @@ def test_cross_origin_artwork_never_retried_for_palette(page, browser_server):
         "img => { if (img.complete) PMTArtworkPalette.inspect(img); else img.onload = () => PMTArtworkPalette.inspect(img); }"
     )
     page.wait_for_function(
-        "url => [...document.images].some(img => img.src === url && img.naturalWidth > 0)",
+        "url => [...document.images].some(img => img.src && new URL(img.src).pathname === new URL(url).pathname && img.naturalWidth > 0)",
         arg=browser_server + row["cover_url"],
     )
     for _ in range(4):

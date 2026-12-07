@@ -13,7 +13,7 @@ authors = [{ name = "ASVPATM" }]
 dependencies = [
   "alembic>=1.14,<2",
   "fastapi>=0.115,<1",
-  "filelock>=4.2.1,<5",
+  "filelock>=4.3.0,<5",
   "httpx>=0.27,<1",
   "packaging>=24.2,<27",
   "Pillow>=13,<14",
@@ -70,6 +70,7 @@ exclude = [
 
 [tool.hatch.build.targets.sdist]
 exclude = [
+  "/native/macos/.build",
   "/ABEIL_MELLES_RESUME_2026.pdf",
   "/CURRENT_APPLICATION_EXPERIENCE_AND_SCHEMA.md",
   "/RELEASE_CHECKLIST.md",

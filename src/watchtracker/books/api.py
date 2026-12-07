@@ -384,20 +384,16 @@ def delete_list(identifier: UUID, session: SessionDep, version: int = Query(ge=1
 
 @router.get("/api/books/insights")
 def insights(session: SessionDep):
-    rows = list(
-        session.scalars(
-            query(session).options(
-                load_only(
-                    BookRecord.rating,
-                    BookRecord.author,
-                    BookRecord.favorite,
-                    BookRecord.status,
-                    BookRecord.genres,
-                    BookRecord.year,
-                )
-            )
+    rows = session.execute(
+        query(session).with_only_columns(
+            BookRecord.rating,
+            BookRecord.author,
+            BookRecord.favorite,
+            BookRecord.status,
+            BookRecord.genres,
+            BookRecord.year,
         )
-    )
+    ).all()
     ratings = [row.rating for row in rows if row.rating is not None]
     return {
         "total": len(rows),

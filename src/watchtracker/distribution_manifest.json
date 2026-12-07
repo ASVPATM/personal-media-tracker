@@ -1,6 +1,6 @@
 {
   "application": "personal-media-tracker",
-  "base_version": "3.2.1",
+  "base_version": "3.2.2",
   "distribution_flavor": "standard",
   "recommendation_capabilities": ["scalar-v1"],
   "advanced_pack_version": null

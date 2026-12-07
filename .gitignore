@@ -52,3 +52,8 @@ project-change-handoff-*.md
 .localdev/runtime/
 .localdev/usage.json
 *.pyc
+
+# Generated native build state and private optimization working notes
+/native/macos/.build/
+/docs/PMT_MEASURED_OPTIMIZATION_IMPLEMENTATION_PLAN.md
+/docs/V3_2_1_RELEASE_CI_AND_OPTIMIZATION_PLAN.md

@@ -1457,7 +1457,7 @@ def test_recommendations_one_button_progress_resume_and_responsive_list(browser_
     ]
 
     page.route(
-        "**/api/lists?sort=name&direction=asc",
+        "**/api/list-summaries?sort=name&direction=asc",
         lambda route: route.fulfill(
             status=200,
             content_type="application/json",
@@ -1753,7 +1753,7 @@ def test_recommendations_one_button_progress_resume_and_responsive_list(browser_
     page.unroute("**/api/v1/recommendation-runs")
     page.unroute("**/api/v1/recommendation-runs/browser-recommendation-run")
     page.unroute("**/api/v1/recommendation-runs/browser-recommendation-run/results")
-    page.unroute("**/api/lists?sort=name&direction=asc")
+    page.unroute("**/api/list-summaries?sort=name&direction=asc")
     page.unroute("**/api/v1/lists/browser-list/items/*")
     page.unroute("**/api/v1/catalog/catalog-c/library")
     page.unroute("**/api/v1/catalog/catalog-a/library")

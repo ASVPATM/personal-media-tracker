@@ -21,11 +21,11 @@ def test_ui_document_never_reuses_a_stale_page_and_every_asset_resolves(client):
         assert re.search(r"\?v=[0-9a-f]{16}$", url)
         asset = client.get(url)
         assert asset.status_code == 200, url
-        assert asset.headers["cache-control"] == "no-cache"
+        assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
         # Conditional reuse is allowed, without ever treating stale UI as fresh.
         cached = client.get(url, headers={"If-None-Match": asset.headers["etag"]})
         assert cached.status_code == 304
-        assert cached.headers["cache-control"] == "no-cache"
+        assert cached.headers["cache-control"] == "public, max-age=31536000, immutable"
 
 
 @pytest.mark.parametrize("changed", ["index.html", "app.js", "styles.css", "locales/fr.js"])
@@ -73,3 +73,19 @@ def test_frontend_hashing_rejects_asset_paths_outside_bundle(tmp_path):
     (tmp_path / "index.html").write_text('<script src="/static/../private.js"></script>')
     with pytest.raises(ValueError, match="Invalid bundled frontend asset"):
         load_frontend(tmp_path)
+
+
+def test_static_compression_and_unversioned_revalidation(client):
+    url = "/static/app.js"
+    compressed = client.get(url, headers={"Accept-Encoding": "gzip"})
+    raw = client.get(url, headers={"Accept-Encoding": "identity"})
+    assert compressed.content == raw.content
+    assert compressed.headers["content-encoding"] == "gzip"
+    assert int(compressed.headers["content-length"]) < len(raw.content) / 2
+    assert raw.headers["cache-control"] == "no-cache"
+    assert (
+        "content-encoding"
+        not in client.get(url, headers={"Accept-Encoding": "gzip;q=0"}).headers
+    )
+    assert client.get(url + "?v=outdated").headers["cache-control"] == "no-cache"
+    assert "content-encoding" not in client.get("/api/entries").headers

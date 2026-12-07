@@ -56,12 +56,8 @@ class _InterfaceCopyParser(HTMLParser):
 
 
 def test_release_ready_french_covers_static_shell_and_literal_copy() -> None:
-    javascript = (STATIC_ROOT / "app.js").read_text()
     french_pack = (STATIC_ROOT / "locales" / "fr.js").read_text()
-    legacy_french = javascript.split("const frenchText = {", 1)[1].split(
-        "\n};\nObject.assign(frenchText", 1
-    )[0]
-    french_keys = _catalog_keys(legacy_french) | _catalog_keys(french_pack)
+    french_keys = _catalog_keys(french_pack)
     collection_pack = (STATIC_ROOT / "locales" / "music.js").read_text()
     for row in re.findall(r'^\s*(\[".+"\]),?$', collection_pack, re.MULTILINE):
         english, french, chinese = json.loads(row)
@@ -74,8 +70,11 @@ def test_release_ready_french_covers_static_shell_and_literal_copy() -> None:
 
     translated_literals = {
         match.group(2)
+        for name in ("app.js", "lists.js", "rankings.js", "metadata-search.js")
         for match in re.finditer(
-            r"translatedText\(\s*([\"'])(.*?)\1\s*\)", javascript, re.DOTALL
+            r"translatedText\(\s*([\"'])(.*?)\1\s*\)",
+            (STATIC_ROOT / name).read_text(),
+            re.DOTALL,
         )
         if "\n" not in match.group(2)
     }
@@ -167,10 +166,10 @@ def test_recommendation_beta_and_simplified_refinement_have_french_copy() -> Non
     assert 'interfaceCopy("Generating…", "Génération…")' in javascript
     assert (
         'engagement_pacing: ["Dans quelle mesure son rythme vous a-t-il maintenu dans l’expérience ?"'
-        in javascript
+        in french_pack
     )
     assert (
         'commitment_fit: ["Sa durée ou son nombre d’épisodes en valaient-ils la peine ?"'
-        in javascript
+        in french_pack
     )
     assert 'engagement_pacing: ["Pacing and engagement", "Rythme et engagement"]' in javascript

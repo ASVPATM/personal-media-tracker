@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from watchtracker.catalog_visibility import PUBLIC_METADATA_PROVIDERS
 from watchtracker.metadata import ProviderUnavailable
-from watchtracker.models import CatalogItem, WatchEntry
+from watchtracker.models import CatalogItem, UserPreference, WatchEntry
 from watchtracker.schemas import MetadataEnrichmentStatus, ProviderReference, SearchResult
 from watchtracker.services.entries import EntryConflict, EntryService
 from watchtracker.taxonomy import normalize_title
@@ -308,6 +308,7 @@ class MetadataEnrichmentManager:
         self.metadata = metadata
         self.today_factory = today_factory
         self._task: asyncio.Task | None = None
+        self._startup_task: asyncio.Task | None = None
         self._state = MetadataEnrichmentStatus(status="idle")
         self._active_user_id: str | None = None
 
@@ -333,7 +334,13 @@ class MetadataEnrichmentManager:
         return self._state.model_copy(deep=True)
 
     def start(
-        self, limit: int, *, user_id: str | None = None, metadata: Any | None = None
+        self,
+        limit: int,
+        *,
+        user_id: str | None = None,
+        metadata: Any | None = None,
+        targets=None,
+        automatic: bool = False,
     ) -> MetadataEnrichmentStatus:
         if self._task and not self._task.done():
             raise EntryConflict("Metadata enrichment is already running")
@@ -344,63 +351,124 @@ class MetadataEnrichmentManager:
         )
         self._active_user_id = user_id
         self._task = asyncio.create_task(
-            self._run(limit, user_id=user_id, metadata=metadata or self.metadata)
+            self._run(
+                limit,
+                user_id=user_id,
+                metadata=metadata or self.metadata,
+                targets=targets,
+                automatic=automatic,
+            )
         )
         return self.status(user_id)
 
-    def start_verified_if_needed(self, limit: int = 2_000) -> bool:
-        """Start silently when a refreshable entry has a stable provider ID."""
+    def _targets(self, limit, user_id, metadata, *, automatic=False):
         with self.session_factory() as session:
-            entries = list(
-                session.scalars(
-                    select(WatchEntry)
-                    .where(WatchEntry.deleted_at.is_(None))
-                    .options(
-                        selectinload(WatchEntry.catalog_item).selectinload(
-                            CatalogItem.external_identities
-                        )
+            statement = (
+                select(WatchEntry)
+                .where(WatchEntry.deleted_at.is_(None))
+                .options(
+                    selectinload(WatchEntry.catalog_item).selectinload(
+                        CatalogItem.external_identities
                     )
                 )
             )
-            found = any(
-                _needs_enrichment(entry, self.metadata)
-                and verified_provider_result(entry) is not None
-                for entry in entries
+            if user_id is not None:
+                statement = statement.where(WatchEntry.user_id == user_id)
+            cooldowns = (
+                {
+                    row.user_id: (row.preferences or {}).get("metadata_auto_attempts", {})
+                    for row in session.scalars(select(UserPreference))
+                }
+                if automatic
+                else {}
             )
-        if found:
-            owners = {entry.user_id for entry in entries}
-            self.start(limit, user_id=next(iter(owners)) if len(owners) == 1 else None)
-        return found
-
-    async def _run(self, limit: int, *, user_id: str | None, metadata: Any) -> None:
-        try:
-            unavailable_media_types: set[str] = set()
-            with self.session_factory() as session:
-                statement = (
-                    select(WatchEntry)
-                    .where(WatchEntry.deleted_at.is_(None))
-                    .options(
-                        selectinload(WatchEntry.catalog_item).selectinload(
-                            CatalogItem.external_identities
-                        )
-                    )
-                )
-                if user_id is not None:
-                    statement = statement.where(WatchEntry.user_id == user_id)
-                entries = list(session.scalars(statement))
-                targets = [
+            targets = []
+            for entry in session.scalars(statement):
+                if not _needs_enrichment(entry, metadata):
+                    continue
+                result = verified_provider_result(entry)
+                if automatic and (
+                    result is None
+                    or cooldowns.get(entry.user_id, {}).get(entry.id, 0)
+                    > _now().timestamp() - 86400
+                ):
+                    continue
+                targets.append(
                     {
                         "entry_id": entry.id,
                         "user_id": entry.user_id,
                         "title": entry.catalog_item.canonical_title,
                         "year": entry.catalog_item.release_year,
                         "media_type": entry.catalog_item.media_type,
-                        "result": verified_provider_result(entry),
+                        "result": result,
                         "match_reason": "stable_provider_id",
                     }
-                    for entry in entries
-                    if _needs_enrichment(entry, metadata)
-                ][:limit]
+                )
+                if len(targets) >= limit:
+                    break
+            return targets
+
+    def _remember_attempt(self, target):
+        # Bounded private cooldowns. Explicit user-requested fills always bypass them.
+        with self.session_factory() as session:
+            row = session.get(UserPreference, target["user_id"])
+            if row is None:
+                row = UserPreference(user_id=target["user_id"], preferences={})
+                session.add(row)
+            preferences = dict(row.preferences or {})
+            attempts = dict(preferences.get("metadata_auto_attempts", {}))
+            attempts[target["entry_id"]] = _now().timestamp()
+            preferences["metadata_auto_attempts"] = dict(
+                sorted(attempts.items(), key=lambda pair: pair[1])[-2000:]
+            )
+            row.preferences = preferences
+            session.commit()
+
+    def start_verified_if_needed(self, limit: int = 2_000) -> bool:
+        """Schedule one off-thread eligibility scan after startup yields readiness."""
+        if self._startup_task and not self._startup_task.done():
+            return False
+
+        async def check():
+            await asyncio.sleep(0)
+            scan = asyncio.create_task(
+                asyncio.to_thread(self._targets, limit, None, self.metadata, automatic=True)
+            )
+            try:
+                targets = await asyncio.shield(scan)
+            except asyncio.CancelledError:
+                await scan  # finish the read before shutdown disposes the database
+                raise
+            # A manual fill always wins over optional startup work.
+            if targets and (self._task is None or self._task.done()):
+                owners = {target["user_id"] for target in targets}
+                self.start(
+                    limit,
+                    user_id=next(iter(owners)) if len(owners) == 1 else None,
+                    targets=targets,
+                    automatic=True,
+                )
+
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return False
+        self._startup_task = asyncio.create_task(check())
+        return True
+
+    async def _run(
+        self,
+        limit: int,
+        *,
+        user_id: str | None,
+        metadata: Any,
+        targets=None,
+        automatic: bool = False,
+    ) -> None:
+        try:
+            unavailable_media_types: set[str] = set()
+            if targets is None:
+                targets = self._targets(limit, user_id, metadata)
             self._state.total = len(targets)
             if not targets:
                 self._state.status = "completed"
@@ -412,6 +480,8 @@ class MetadataEnrichmentManager:
                 return
 
             for target in targets:
+                if automatic:
+                    self._remember_attempt(target)
                 self._state.message = f"Checking {target['title']}"
                 if target["result"] is not None:
                     try:
@@ -532,6 +602,10 @@ class MetadataEnrichmentManager:
             self._state.finished_at = _now()
 
     async def close(self) -> None:
+        if self._startup_task and not self._startup_task.done():
+            self._startup_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._startup_task
         if self._task and not self._task.done():
             self._task.cancel()
             with suppress(asyncio.CancelledError):

@@ -667,7 +667,13 @@ def test_artwork_hover_overlay_is_stable_and_keeps_live_controls(tile_preview, t
         page.locator("#entry-dialog .dialog-close").click()
         open_screen_appearance(page)
         page.locator("#artwork-reveal").uncheck()
-        page.locator(".brand").click()
+        with page.expect_response(
+            lambda response: (
+                "/api/entries?" in response.url and response.request.method == "GET"
+            )
+        ):
+            page.locator(".brand").click()
+        playwright_api.expect(page.locator("#library")).to_have_attribute("aria-busy", "false")
         playwright_api.expect(page.locator(".pmt-artwork-panel")).to_have_count(0)
         playwright_api.expect(card.locator(".poster")).to_be_visible()
         assert card.locator(".poster").bounding_box()["width"] == 144

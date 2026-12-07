@@ -5,7 +5,7 @@ import json
 from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -275,6 +275,108 @@ class MediaListService:
             )
         ).all()
         return [self._serialize(media_list, membership) for media_list, membership in rows]
+
+    def summaries(self, *, sort="created_at", direction="asc") -> list[dict]:
+        """Navigation never materializes titles, personal notes, or member profiles."""
+        count = (
+            select(func.count(MediaListItem.id))
+            .where(
+                MediaListItem.list_id == MediaList.id,
+                MediaListItem.deleted_at.is_(None),
+            )
+            .correlate(MediaList)
+            .scalar_subquery()
+        )
+        column = {"name": func.lower(MediaList.name), "updated_at": MediaList.updated_at}.get(
+            sort, MediaList.created_at
+        )
+        rows = self.session.execute(
+            select(MediaList, MediaListMembership.role, count)
+            .join(MediaListMembership, MediaListMembership.list_id == MediaList.id)
+            .where(MediaListMembership.user_id == self.user_id, MediaList.deleted_at.is_(None))
+            .order_by(column.desc() if direction == "desc" else column.asc(), MediaList.id)
+        )
+        return [
+            {
+                "id": row.id,
+                "name": row.name,
+                "created_at": row.created_at,
+                "updated_at": row.updated_at,
+                "visibility": row.visibility,
+                "source_kind": row.source_kind,
+                "source_label": row.source_label,
+                "current_user_role": "viewer" if row.source_kind == "portable" else role,
+                "can_edit": False
+                if row.source_kind == "portable"
+                else role in {"owner", "editor"},
+                "pinned_to_navigation": row.pinned_to_navigation and role == "owner",
+                "item_count": item_count,
+            }
+            for row, role, item_count in rows
+        ]
+
+    def candidates(
+        self, list_id: str, *, q: str = "", page: int = 1, page_size: int = 20
+    ) -> dict:
+        membership = self._membership(list_id)
+        group = self.session.scalar(
+            select(MediaList).where(MediaList.id == list_id, MediaList.deleted_at.is_(None))
+        )
+        if group is None:
+            raise EntryNotFound("List not found")
+        if membership.role not in {"owner", "editor"} or group.source_kind == "portable":
+            raise EntryConflict("You have view-only access to this list.")
+        included = select(MediaListItem.catalog_item_id).where(
+            MediaListItem.list_id == list_id, MediaListItem.deleted_at.is_(None)
+        )
+        statement = (
+            select(
+                WatchEntry.id,
+                CatalogItem.canonical_title,
+                CatalogItem.original_title,
+                CatalogItem.release_year,
+                CatalogItem.media_type,
+            )
+            .join(CatalogItem)
+            .where(
+                WatchEntry.user_id == self.user_id,
+                WatchEntry.deleted_at.is_(None),
+                WatchEntry.catalog_item_id.not_in(included),
+            )
+        )
+        if q.strip():
+            needle = q.strip().lower()
+            clauses = [
+                func.lower(CatalogItem.canonical_title).contains(needle, autoescape=True),
+                func.lower(CatalogItem.original_title).contains(needle, autoescape=True),
+            ]
+            normalized = normalize_title(q)
+            if normalized:
+                clauses.append(
+                    CatalogItem.normalized_title.contains(normalized, autoescape=True)
+                )
+            statement = statement.where(or_(*clauses))
+        rows = self.session.execute(
+            statement.order_by(CatalogItem.normalized_title, WatchEntry.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size + 1)
+        ).all()
+        return {
+            "items": [
+                {
+                    "id": row.id,
+                    "catalog_item": {
+                        "canonical_title": row.canonical_title,
+                        "original_title": row.original_title,
+                        "release_year": row.release_year,
+                        "media_type": row.media_type,
+                    },
+                }
+                for row in rows[:page_size]
+            ],
+            "page": page,
+            "has_more": len(rows) > page_size,
+        }
 
     def get(self, list_id: str) -> MediaListOut:
         return self._serialize(*self._loaded(list_id))

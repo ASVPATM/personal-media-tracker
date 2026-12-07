@@ -139,621 +139,7 @@ const validSorts = new Set(["recently_watched", "recently_added", "personal_rati
 const validViews = new Set(["library", "currently_watching", "active_shows", "calendar", "rankings", "lists", "list_detail", "insights", "recommendations", "notifications", "settings", "server_console", "music_library", "music_listening", "music_rankings", "music_lists", "music_insights", "music_recommendations", "music_notifications"]);
 const insightFilterKeys = ["period", "date_from", "date_to", "media_type", "genre", "status", "watch_kind", "aggregation"];
 
-const frenchText = {
-  "Library": "Bibliothèque",
-  "Currently Watching": "En cours",
-  "Watching": "À regarder",
-  "Active Shows": "Séries actives",
-  "Calendar": "Calendrier",
-  "Release Calendar": "Calendrier des sorties",
-  "Rankings": "Classements",
-  "Ratings & Rankings": "Notes et classements",
-  "Personal": "Personnel",
-  "Technical": "Technique",
-  "Refine rankings": "Affiner les classements",
-  "Your rating": "Votre note",
-  "Technical score": "Score technique",
-  "Insights": "Analyses",
-  "Your library": "Votre bibliothèque",
-  "Screen library": "Bibliothèque audiovisuelle",
-  "Your viewing patterns": "Vos habitudes de visionnage",
-  "Add to your library": "Ajouter à votre bibliothèque",
-  "Search titles": "Rechercher des titres",
-  "Search for a movie, show, or anime…": "Rechercher un film, une série ou un anime…",
-  "Media type": "Type de média",
-  "All types": "Tous les types",
-  "Movies": "Films",
-  "Movie": "Film",
-  "TV": "Télévision",
-  "TV series": "Série télévisée",
-  "Anime": "Anime",
-  "Library titles": "Titres dans la bibliothèque",
-  "Completed": "Terminés",
-  "Total viewings": "Visionnages totaux",
-  "Average rating": "Note moyenne",
-  "Rated titles": "Titres notés",
-  "Rewatch rate": "Taux de revisionnage",
-  "Library & your ratings": "Bibliothèque et vos notes",
-  "Visual library breakdown": "Répartition visuelle de la bibliothèque",
-  "Your watch profile": "Votre profil média",
-  "Interactive explorer": "Explorateur interactif",
-  "What shapes your taste?": "Qu’est-ce qui façonne vos goûts ?",
-  "Dimension": "Dimension",
-  "Measure": "Mesure",
-  "Genres": "Genres",
-  "Subgenres": "Sous-genres",
-  "Provider tags": "Étiquettes du fournisseur",
-  "Weighted share": "Part pondérée",
-  "Average rating": "Note moyenne",
-  "Title count": "Nombre de titres",
-  "Personal ratings": "Notes personnelles",
-  "Your rating curve": "Votre courbe de notes",
-  "Status snapshot": "Aperçu des statuts",
-  "Where your library stands": "État de votre bibliothèque",
-  "Watch activity": "Activité de visionnage",
-  "When you watched": "Quand vous avez regardé",
-  "Watch outcomes": "Résultats de visionnage",
-  "Completion and rewatches": "Achèvement et revisionnages",
-  "Insight readiness": "Qualité des analyses",
-  "How much evidence can insights use?": "Combien de données les analyses peuvent-elles utiliser ?",
-  "Refresh": "Actualiser",
-  "Settings": "Paramètres",
-  "General": "Général",
-  "Appearance": "Apparence",
-  "Metadata": "Métadonnées",
-  "Data & Backup": "Données et sauvegardes",
-  "Privacy": "Confidentialité",
-  "Shortcuts": "Raccourcis",
-  "About": "À propos",
-  "Timezone": "Fuseau horaire",
-  "Metadata language": "Langue des métadonnées",
-  "Metadata region": "Région des métadonnées",
-  "Interface language": "Langue de l’interface",
-  "English": "Anglais",
-  "French": "Français",
-  "United States": "États-Unis",
-  "Save general settings": "Enregistrer les paramètres généraux",
-  "Reset changes": "Annuler les modifications",
-  "No unsaved changes": "Aucune modification non enregistrée",
-  "Colour theme": "Thème de couleurs",
-  "System": "Système",
-  "Light": "Clair",
-  "Dark": "Sombre",
-  "Accent colour": "Couleur d’accentuation",
-  "Forest": "Forêt",
-  "Ocean": "Océan",
-  "Violet": "Violet",
-  "Rose": "Rose",
-  "Amber": "Ambre",
-  "Graphite": "Graphite",
-  "Custom": "Personnalisée",
-  "Background colour": "Couleur d’arrière-plan",
-  "Colour strength": "Intensité de la couleur",
-  "Background mode": "Mode d’arrière-plan",
-  "Adaptive tint": "Teinte adaptative",
-  "Full colour · ignore light/dark": "Couleur complète · ignorer clair/sombre",
-  "Media artwork tint": "Teinte inspirée de l’affiche",
-  "Let each Library card echo the colours of its own artwork.": "Laissez chaque fiche de la bibliothèque reprendre les couleurs de sa propre affiche.",
-  "Media artwork tint help": "Aide sur la teinte inspirée de l’affiche",
-  "Adds a subtle, readable colour atmosphere to each Library card using its poster artwork, with a title-based colour when no poster is available.": "Ajoute à chaque fiche une ambiance colorée subtile et lisible inspirée de son affiche, ou du titre lorsqu’aucune affiche n’est disponible.",
-  "Use default": "Valeur par défaut",
-  "Library layout": "Disposition de la bibliothèque",
-  "Grid": "Grille",
-  "List": "Liste",
-  "TMDb read-access token": "Jeton d’accès en lecture TMDb",
-  "Show while typing": "Afficher pendant la saisie",
-  "Store this credential": "Stocker cet identifiant",
-  "Local configuration file": "Fichier de configuration local",
-  "Operating-system credential vault": "Coffre d’identifiants du système",
-  "Save token": "Enregistrer le jeton",
-  "Clear active token": "Effacer le jeton actif",
-  "Library metadata": "Métadonnées de la bibliothèque",
-  "Review unresolved": "Vérifier les éléments non résolus",
-  "Refresh verified": "Actualiser les éléments vérifiés",
-  "Review ratings": "Vérifier les notes",
-  "Data & Backup": "Données et sauvegardes",
-  "Local data": "Données locales",
-  "Database size": "Taille de la base de données",
-  "Last backup": "Dernière sauvegarde",
-  "Never": "Jamais",
-  "Create backup": "Créer une sauvegarde",
-  "Open backups folder": "Ouvrir le dossier des sauvegardes",
-  "Open data folder": "Ouvrir le dossier des données",
-  "Open logs folder": "Ouvrir le dossier des journaux",
-  "Keyboard shortcuts": "Raccourcis clavier",
-  "Check for updates": "Rechercher des mises à jour",
-  "GitHub repository": "Dépôt GitHub",
-  "Close": "Fermer",
-  "Open": "Ouvrir",
-  "Import": "Importer",
-  "Export": "Exporter",
-  "Sort by": "Trier par",
-  "Show": "Afficher",
-  "Last watched date": "Date du dernier visionnage",
-  "Date added to library": "Date d’ajout à la bibliothèque",
-  "Personal rating": "Note personnelle",
-  "Title": "Titre",
-  "Release year": "Année de sortie",
-  "Filter library": "Filtrer la bibliothèque",
-  "Apply filters": "Appliquer les filtres",
-  "Clear": "Effacer",
-  "Watched": "Vu",
-  "Watching": "En cours",
-  "Plan to watch": "À regarder",
-  "Dropped": "Abandonné",
-  "Rewatching": "Revisionnage",
-  "Details": "Détails",
-  "Notes & tags": "Notes et étiquettes",
-  "History": "Historique",
-  "Save changes": "Enregistrer les modifications",
-  "Add manually": "Ajouter manuellement",
-  "Import watch history": "Importer l’historique",
-  "Preview": "Aperçu",
-  "Private and local-first. Your media history stays on this device.": "Privé et local. Votre historique multimédia reste sur cet appareil.",
-  "Skip to content": "Aller au contenu",
-  "Skip to library": "Aller à la bibliothèque",
-  "Everything archive": "Archive complète",
-  "Watch log CSV": "Journal de visionnage CSV",
-  "Profile JSON": "Profil JSON",
-  "Profile Markdown": "Profil Markdown",
-  "Newest first": "Plus récents d’abord",
-  "Oldest first": "Plus anciens d’abord",
-  "Highest first": "Plus élevées d’abord",
-  "Lowest first": "Plus faibles d’abord",
-  "Find title": "Rechercher un titre",
-  "All": "Tous",
-  "Rated": "Notés",
-  "Unrated": "Non notés",
-  "Include deleted": "Inclure les éléments supprimés",
-  "Genre or subgenre": "Genre ou sous-genre",
-  "Release year from": "Année de sortie minimale",
-  "Release year to": "Année de sortie maximale",
-  "Rating from": "Note minimale",
-  "Rating to": "Note maximale",
-  "Rating state": "État de la note",
-  "Ratings use only your personal scores. Activity charts use stored viewing dates and clearly separate undated imported view counts.": "Les notes utilisent uniquement vos évaluations personnelles. Les graphiques d’activité utilisent les dates enregistrées et distinguent les visionnages importés sans date.",
-  "Search metadata providers or add a title yourself.": "Recherchez auprès des fournisseurs de métadonnées ou ajoutez vous-même un titre.",
-  "Optional personal details": "Détails personnels facultatifs",
-  "Watched date": "Date de visionnage",
-  "Started date": "Date de début",
-  "Finished date": "Date de fin",
-  "View count": "Nombre de visionnages",
-  "Tags": "Étiquettes",
-  "Notes": "Notes",
-  "Entry details": "Détails du titre",
-  "Save rating & next": "Enregistrer la note et passer au suivant",
-  "Started": "Commencé",
-  "Finished": "Terminé",
-  "Primary watched date": "Date principale de visionnage",
-  "These overrides stay separate from provider metadata, so future refreshes will not erase them.": "Ces modifications restent séparées des métadonnées du fournisseur et ne seront pas effacées lors d’une actualisation.",
-  "Genre additions": "Genres ajoutés",
-  "Genre removals": "Genres retirés",
-  "Subgenre additions": "Sous-genres ajoutés",
-  "Subgenre removals": "Sous-genres retirés",
-  "Catalog metadata": "Métadonnées du catalogue",
-  "Search title": "Rechercher le titre",
-  "All / not sure": "Tous / incertain",
-  "Search providers": "Rechercher auprès des fournisseurs",
-  "Next unresolved": "Élément non résolu suivant",
-  "Viewing history": "Historique de visionnage",
-  "More actions": "Plus d’actions",
-  "Delete entry": "Supprimer le titre",
-  "Restore entry": "Restaurer le titre",
-  "Add a title manually": "Ajouter un titre manuellement",
-  "Year": "Année",
-  "Provider genres": "Genres du fournisseur",
-  "Add to library": "Ajouter à la bibliothèque",
-  "Cancel": "Annuler",
-  "Preview a manual/canonical CSV or a Letterboxd export ZIP before anything changes.": "Prévisualisez un CSV manuel ou canonique, ou une archive Letterboxd, avant toute modification.",
-  "File": "Fichier",
-  "Format": "Format",
-  "Detect automatically": "Détecter automatiquement",
-  "Letterboxd ZIP": "Archive ZIP Letterboxd",
-  "Personal-data conflicts": "Conflits de données personnelles",
-  "Choose when required": "Choisir si nécessaire",
-  "Preserve existing edits": "Conserver les modifications existantes",
-  "Use imported values": "Utiliser les valeurs importées",
-  "Import valid rows when invalid rows exist": "Importer les lignes valides même si certaines lignes sont invalides",
-  "Refresh metadata for entries that already have a verified provider ID": "Actualiser les métadonnées des titres ayant déjà un identifiant fournisseur vérifié",
-  "Commit import": "Confirmer l’importation",
-  "Private · local-first.": "Privé · local en priorité.",
-  "Your library and credentials stay on this device unless you export them.": "Votre bibliothèque et vos identifiants restent sur cet appareil sauf si vous les exportez.",
-  "English (United States)": "Anglais (États-Unis)",
-  "English (United Kingdom)": "Anglais (Royaume-Uni)",
-  "German": "Allemand",
-  "Spanish": "Espagnol",
-  "Chinese (Simplified)": "Chinois (simplifié)",
-  "Japanese": "Japonais",
-  "Korean": "Coréen",
-  "United Kingdom": "Royaume-Uni",
-  "Canada": "Canada",
-  "Australia": "Australie",
-  "France": "France",
-  "Germany": "Allemagne",
-  "Spain": "Espagne",
-  "China": "Chine",
-  "Japan": "Japon",
-  "South Korea": "Corée du Sud",
-  "Unsaved changes": "Modifications non enregistrées",
-  "Saved": "Enregistré",
-  "Effective timezone": "Fuseau horaire actif",
-  "Saving general settings…": "Enregistrement des paramètres généraux…",
-  "General settings saved and verified.": "Paramètres généraux enregistrés et vérifiés.",
-  "Choose a theme independently of your system preference.": "Choisissez un thème indépendamment des préférences du système.",
-  "Presets adapt to light and dark themes. A custom colour is adjusted when needed to keep controls readable.": "Les préréglages s’adaptent aux thèmes clair et sombre. Une couleur personnalisée est ajustée si nécessaire pour préserver la lisibilité.",
-  "Choose the colour, strength, and whether it should adapt to or replace light/dark surfaces.": "Choisissez la couleur, son intensité et si elle doit s’adapter aux surfaces claires ou sombres, ou les remplacer.",
-  "Grid is visual; list keeps inline editing close at hand.": "La grille est visuelle ; la liste facilite la modification directe.",
-  "Appearance changes save automatically.": "Les modifications d’apparence sont enregistrées automatiquement.",
-  "Optional, and needed for movie and TV search. Use a TMDb API read-access token.": "Facultatif, mais nécessaire pour rechercher des films et séries. Utilisez un jeton d’accès en lecture de l’API TMDb.",
-  "Easiest": "Le plus simple",
-  "Unencrypted on disk with user-only permissions where supported. No operating-system password prompt.": "Non chiffré sur le disque, avec des autorisations réservées à l’utilisateur lorsque possible. Aucune demande de mot de passe du système.",
-  "Maximum available protection. May request authentication and may be unavailable on some Linux distributions.": "Protection maximale disponible. Peut demander une authentification et ne pas être disponible sur certaines distributions Linux.",
-  "Copy existing system-vault token locally": "Copier localement le jeton existant du coffre système",
-  "Migrate legacy token": "Migrer l’ancien jeton",
-  "Verified provider IDs can be refreshed automatically. Title-only records are never guessed.": "Les identifiants fournisseur vérifiés peuvent être actualisés automatiquement. Les titres seuls ne sont jamais associés au hasard.",
-  "Ratings may be whole numbers or use one decimal. Review is an optional queue for revisiting existing scores; it does not require extra precision.": "Les notes peuvent être entières ou comporter une décimale. La révision est une file facultative et n’exige pas de précision supplémentaire.",
-  "No key is required, but public releases keep this integration off by default to respect AniList's tracker-app restrictions.": "Aucune clé n’est requise, mais les versions publiques désactivent cette intégration par défaut afin de respecter les restrictions d’AniList.",
-  "Anime fallback; no key required.": "Solution de secours pour les anime ; aucune clé requise.",
-  "Checking…": "Vérification…",
-  "Ready": "Prêt",
-  "Flexible import": "Importation flexible",
-  "Bring in almost any existing media list": "Importez presque toute liste multimédia existante",
-  "Copyable conversion prompt": "Invite de conversion à copier",
-  "Copy prompt": "Copier l’invite",
-  "Open CSV / Letterboxd import": "Ouvrir l’importation CSV / Letterboxd",
-  "Exact app-to-app transfer": "Transfert exact d’une application à l’autre",
-  "Move another Personal Media Tracker library": "Transférer une autre bibliothèque Personal Media Tracker",
-  "Export everything": "Tout exporter",
-  "Tracker archive or database": "Archive ou base de données du tracker",
-  "Inspect migration file": "Inspecter le fichier de migration",
-  "Ready to import": "Prêt à importer",
-  "Verified": "Vérifié",
-  "Active titles": "Titres actifs",
-  "Viewing events": "Événements de visionnage",
-  "Deleted titles": "Titres supprimés",
-  "Preferences": "Préférences",
-  "Import this verified library": "Importer cette bibliothèque vérifiée",
-  "Restore a backup": "Restaurer une sauvegarde",
-  "Validate & restore": "Valider et restaurer",
-  "Legacy database fallback": "Solution de secours pour une ancienne base",
-  "Import database": "Importer la base de données",
-  "Read the complete privacy notice": "Lire l’avis de confidentialité complet",
-  "Open Add Media without leaving your current page": "Ouvrir Ajouter un média sans quitter la page actuelle",
-  "Open Library and return to the top": "Ouvrir la bibliothèque et revenir en haut",
-  "Open Insights and return to the top": "Ouvrir les analyses et revenir en haut",
-  "Open Settings": "Ouvrir les paramètres",
-  "Previous or next Library page": "Page précédente ou suivante de la bibliothèque",
-  "Close the open dialog": "Fermer la fenêtre ouverte",
-  "About Personal Media Tracker": "À propos de Personal Media Tracker",
-  "Version": "Version",
-  "Metadata attribution": "Attribution des métadonnées",
-  "Released under the MIT License.": "Publié sous licence MIT.",
-  "Welcome": "Bienvenue",
-  "Your private media diary": "Votre journal multimédia privé",
-  "Get started": "Commencer",
-  "Optional metadata": "Métadonnées facultatives",
-  "Set up movie & TV search": "Configurer la recherche de films et séries",
-  "Save & continue": "Enregistrer et continuer",
-  "Skip for now": "Ignorer pour l’instant",
-  "How to get a TMDb read-access token": "Comment obtenir un jeton d’accès en lecture TMDb",
-  "How would you like to begin?": "Comment souhaitez-vous commencer ?",
-  "Search for a title": "Rechercher un titre",
-  "Confirm action": "Confirmer l’action",
-  "Confirm": "Confirmer",
-  "Configured": "Configuré",
-  "Not configured": "Non configuré",
-  "Enabled by developer": "Activé par le développeur",
-  "Disabled by policy": "Désactivé par la politique",
-  "Environment override": "Priorité à la variable d’environnement",
-  "Legacy .env compatibility": "Compatibilité avec l’ancien fichier .env",
-  "No credential stored": "Aucun identifiant enregistré",
-  "System local timezone": "Fuseau horaire local du système",
-  "Needs more data": "Données supplémentaires requises",
-  "Low": "Faible",
-  "Medium": "Moyenne",
-  "High": "Élevée",
-  "Undated": "Sans date",
-  "Year unknown": "Année inconnue",
-  "Updated": "Mis à jour",
-  "Calculating insights…": "Calcul des analyses…",
-  "Personal rating distribution": "Répartition des notes personnelles",
-  "Rate completed titles to reveal your distribution.": "Notez des titres terminés pour afficher votre répartition.",
-  "titles": "titres",
-  "completion": "terminés",
-  "completed but unrated": "terminés mais non notés",
-  "metadata verified": "métadonnées vérifiées",
-  "median": "médiane",
-  "rated titles": "titres notés",
-  "total titles": "titres au total",
-  "dated this year": "datés cette année",
-  "undated, kept out of timeline": "sans date, exclus de la chronologie",
-  "Recent months": "Mois récents",
-  "Days of the week": "Jours de la semaine",
-  "Only stored viewing dates appear here. Imported view counts without dates remain in your totals and are shown separately rather than guessed.": "Seules les dates de visionnage enregistrées apparaissent ici. Les visionnages importés sans date restent dans vos totaux et sont affichés séparément au lieu d’être estimés.",
-  "completed": "terminés",
-  "rewatched": "revisionnés",
-  "completed titles rated": "titres terminés notés",
-  "More personal ratings strengthen taste confidence. Verified provider matches add genres and tags without guessing.": "Davantage de notes personnelles renforcent la fiabilité de vos goûts. Les correspondances vérifiées ajoutent des genres et des étiquettes sans supposition.",
-  "Formats, origins & length": "Formats, origines et durée",
-  "Secondary provider attributes, minimized until you need them": "Attributs secondaires du fournisseur, réduits jusqu’à ce que vous en ayez besoin",
-  "Formats": "Formats",
-  "Countries": "Pays",
-  "Languages": "Langues",
-  "Runtime patterns": "Tendances de durée",
-  "Episode-count patterns": "Tendances du nombre d’épisodes",
-  "Titles & detailed signals": "Titres et signaux détaillés",
-  "Top titles, rewatches, positive and negative signals": "Meilleurs titres, revisionnages et signaux positifs ou négatifs",
-  "Top titles": "Meilleurs titres",
-  "Most rewatched": "Les plus revisionnés",
-  "Positive signals": "Signaux positifs",
-  "Negative signals": "Signaux négatifs",
-  "Taste evidence": "Indices de préférence",
-  "Provider tag signals": "Signaux des étiquettes fournisseur",
-  "Data quality & confidence": "Qualité des données et fiabilité",
-  "Coverage, scoring definitions, and exactly how to improve confidence": "Couverture, définitions des scores et moyens précis d’améliorer la fiabilité",
-  "How confidence works": "Fonctionnement de la fiabilité",
-  "For affinity rows, confidence is based on titles that both carry that signal and have a personal rating:": "Pour les affinités, la fiabilité repose sur les titres qui possèdent ce signal et une note personnelle :",
-  "Rate more titles with the same verified genre or provider tag to increase it.": "Notez davantage de titres ayant le même genre vérifié ou la même étiquette fournisseur pour l’augmenter.",
-  "Weighted share is different from confidence.": "La part pondérée est différente de la fiabilité.",
-  "It is that signal's share of all rating-weighted signals, after each title splits its weight across its tags. A broad library can therefore produce high confidence but a very small percentage. Small non-zero values display with decimals instead of rounding to 0%.": "Il s’agit de la part de ce signal parmi tous les signaux pondérés par les notes, après répartition du poids de chaque titre entre ses étiquettes. Une grande bibliothèque peut donc produire une fiabilité élevée mais un faible pourcentage. Les petites valeurs non nulles conservent leurs décimales au lieu d’être arrondies à 0 %.",
-  "Metadata coverage": "Couverture des métadonnées",
-  "Genre affinity": "Affinité par genre",
-  "Subgenre affinity": "Affinité par sous-genre",
-  "Value": "Valeur",
-  "Titles": "Titres",
-  "Share": "Part",
-  "Avg rating": "Note moy.",
-  "Confidence": "Fiabilité",
-  "Signal": "Signal",
-  "Scope": "Portée",
-  "Type": "Type",
-  "Rating": "Note",
-  "Views": "Visionnages",
-  "Evidence": "Indice",
-  "Examples": "Exemples",
-  "Field": "Champ",
-  "Known": "Connus",
-  "Eligible": "Éligibles",
-  "Coverage": "Couverture",
-  "Not enough matching data yet.": "Pas encore assez de données correspondantes.",
-  "Not enough data yet.": "Pas encore assez de données.",
-  "Select a bar to inspect its evidence.": "Sélectionnez une barre pour examiner ses données.",
-  "Share of all rating-weighted signals. Bars are scaled against the strongest result so small signals stay visible.": "Part de tous les signaux pondérés par les notes. Les barres sont comparées au résultat le plus fort afin que les petits signaux restent visibles.",
-  "Mean personal rating among rated titles carrying each signal.": "Note personnelle moyenne parmi les titres notés portant chaque signal.",
-  "Completed titles carrying each signal.": "Titres terminés portant chaque signal.",
-  "Not enough matching metadata and ratings yet.": "Pas encore assez de métadonnées et de notes correspondantes.",
-  "Add watched dates to reveal monthly activity.": "Ajoutez des dates de visionnage pour afficher l’activité mensuelle.",
-  "Add ratings to turn your library into a personal taste profile.": "Ajoutez des notes pour transformer votre bibliothèque en profil de goûts personnel.",
-  "insufficient data": "données insuffisantes",
-  "highly selective, strongly positive ratings": "notes très sélectives et fortement positives",
-  "generally positive ratings": "notes généralement positives",
-  "balanced ratings": "notes équilibrées",
-  "critical ratings": "notes critiques",
-  "Verified provider identity": "Identité fournisseur vérifiée",
-  "Poster": "Affiche",
-  "Provider genres": "Genres du fournisseur",
-  "Provider tags": "Étiquettes du fournisseur",
-  "Format": "Format",
-  "Country": "Pays",
-  "Language": "Langue",
-  "Runtime": "Durée",
-  "Episode count": "Nombre d’épisodes",
-  "movies": "films",
-  "TV / anime episodes": "épisodes TV / anime",
-  "TV / anime": "TV / anime",
-  "Under 90 min": "Moins de 90 min",
-  "Under 25 min": "Moins de 25 min",
-  "1–6 episodes": "1 à 6 épisodes",
-  "7–13 episodes": "7 à 13 épisodes",
-  "14–26 episodes": "14 à 26 épisodes",
-  "27–52 episodes": "27 à 52 épisodes",
-  "53+ episodes": "53 épisodes ou plus",
-  "Media artwork tint saved automatically.": "Teinte inspirée de l’affiche enregistrée automatiquement.",
-  "Media artwork tint turned off.": "Teinte inspirée de l’affiche désactivée.",
-  "Personal Media Tracker home": "Accueil de Personal Media Tracker",
-  "Quick add a title": "Ajouter rapidement un titre",
-  "Quick add (⌘K or /)": "Ajout rapide (⌘K ou /)",
-  "Toggle light or dark theme": "Basculer entre les thèmes clair et sombre",
-  "Toggle colour theme": "Changer le thème de couleurs",
-  "Toggle library filters": "Afficher ou masquer les filtres",
-  "Reverse sort order": "Inverser l’ordre de tri",
-  "Sort descending": "Tri décroissant",
-  "Titles per page": "Titres par page",
-  "Add rewatch today": "Ajouter un revisionnage aujourd’hui",
-  "Status": "Statut",
-  "Metadata media type": "Type de média des métadonnées",
-  "Comma separated": "Séparés par des virgules",
-  "Optional · 1–10": "Facultatif · 1–10",
-  "Entry sections": "Sections du titre",
-  "Title search results": "Résultats de la recherche de titres",
-  "Settings sections": "Sections des paramètres",
-  "Dismiss": "Fermer",
-  "Dismiss privacy reminder": "Masquer le rappel de confidentialité",
-  "Colour theme help": "Aide sur le thème de couleurs",
-  "System follows your computer. Light and dark stay fixed until you change them.": "Le mode système suit votre ordinateur. Les modes clair et sombre restent fixes jusqu’à ce que vous les changiez.",
-  "Accent colour help": "Aide sur la couleur d’accentuation",
-  "Changes buttons, selected controls, links, and chart highlights. Choose a preset or use the colour picker.": "Modifie les boutons, les contrôles sélectionnés, les liens et les éléments mis en évidence dans les graphiques. Choisissez un préréglage ou utilisez le sélecteur de couleur.",
-  "Custom accent colour": "Couleur d’accentuation personnalisée",
-  "Forest accent": "Accent forêt",
-  "Ocean accent": "Accent océan",
-  "Violet accent": "Accent violet",
-  "Rose accent": "Accent rose",
-  "Amber accent": "Accent ambre",
-  "Graphite accent": "Accent graphite",
-  "Background colour help": "Aide sur la couleur d’arrière-plan",
-  "Adaptive tint blends your colour with the selected light or dark theme. Full colour makes your choice the dominant interface colour and chooses readable text automatically.": "La teinte adaptative mélange votre couleur au thème clair ou sombre choisi. Le mode couleur complète en fait la couleur dominante de l’interface et choisit automatiquement un texte lisible.",
-  "Custom background colour": "Couleur d’arrière-plan personnalisée",
-  "Library layout help": "Aide sur la disposition de la bibliothèque",
-  "Use the grid or list buttons on the Library page. This indicator shows the current choice.": "Utilisez les boutons grille ou liste de la page Bibliothèque. Cet indicateur affiche le choix actuel.",
-  "Grid layout": "Disposition en grille",
-  "List layout": "Disposition en liste",
-  "Timezone help": "Aide sur le fuseau horaire",
-  "Controls date boundaries, today labels, backup timestamps, and activity charts. The saved effective timezone is shown below.": "Contrôle les limites de dates, les mentions d’aujourd’hui, les horodatages des sauvegardes et les graphiques d’activité. Le fuseau horaire actif enregistré est affiché ci-dessous.",
-  "Metadata language help": "Aide sur la langue des métadonnées",
-  "Requests translated titles, summaries, and other text from metadata providers when available. It does not translate app menus.": "Demande aux fournisseurs des titres, résumés et autres textes traduits lorsqu’ils sont disponibles. Ce réglage ne traduit pas les menus de l’application.",
-  "Metadata region help": "Aide sur la région des métadonnées",
-  "Helps providers choose regional release dates and localized availability. It does not change where your data is stored.": "Aide les fournisseurs à choisir les dates de sortie régionales et les disponibilités locales. Ce réglage ne change pas l’emplacement de vos données.",
-  "Interface language help": "Aide sur la langue de l’interface",
-  "Changes application menus, buttons, headings, and common status text. It is separate from the metadata language.": "Modifie les menus, boutons, titres et libellés d’état courants. Ce réglage est distinct de la langue des métadonnées.",
-  "Timezone is validated as an IANA name. Metadata locale settings change provider results. Environment variables still take priority for developer installs.": "Le fuseau horaire est validé comme nom IANA. Les réglages régionaux des métadonnées modifient les résultats des fournisseurs. Les variables d’environnement restent prioritaires pour les installations de développement.",
-  "TMDb help": "Aide sur TMDb",
-  "TMDb is optional but powers movie and TV search. Jikan anime search and manual entry still work without it; developers may enable AniList where authorized.": "TMDb est facultatif mais permet la recherche de films et séries. La recherche d’anime via Jikan et l’ajout manuel fonctionnent sans ce service ; les développeurs peuvent activer AniList lorsqu’ils y sont autorisés.",
-  "TMDb token help": "Aide sur le jeton TMDb",
-  "A credential created in your TMDb account. It is never displayed again or included in backups and exports.": "Identifiant créé dans votre compte TMDb. Il n’est jamais réaffiché ni inclus dans les sauvegardes et exportations.",
-  "Optional. Enables movie and TV search, posters, summaries, genres, release dates, and related metadata.": "Facultatif. Active la recherche de films et séries, les affiches, résumés, genres, dates de sortie et métadonnées associées.",
-  "Paste a new token": "Coller un nouveau jeton",
-  "Credential storage help": "Aide sur le stockage de l’identifiant",
-  "The local configuration file is easiest and avoids password prompts, but it is not encrypted. The system vault offers stronger protection when the operating system provides one.": "Le fichier de configuration local est le plus simple et évite les demandes de mot de passe, mais il n’est pas chiffré. Le coffre système offre une meilleure protection lorsque le système d’exploitation en propose un.",
-  "Library metadata help": "Aide sur les métadonnées de la bibliothèque",
-  "Refresh verified updates records already connected to a provider. Review unresolved lets you confirm matches title by title.": "Actualiser les éléments vérifiés met à jour les fiches déjà liées à un fournisseur. Vérifier les éléments non résolus vous permet de confirmer chaque correspondance.",
-  "Personal ratings help": "Aide sur les notes personnelles",
-  "Scores use a 1–10 scale. Decimals are optional; 8 and 8.0 mean the same thing.": "Les notes utilisent une échelle de 1 à 10. Les décimales sont facultatives ; 8 et 8,0 ont la même signification.",
-  "AniList help": "Aide sur AniList",
-  "No token is requested. The integration is intentionally unavailable in this public build because AniList restricts competing tracker apps.": "Aucun jeton n’est demandé. L’intégration est volontairement indisponible dans cette version publique, car AniList limite les applications de suivi concurrentes.",
-  "Jikan help": "Aide sur Jikan",
-  "Provides public MyAnimeList-derived anime search as a fallback. It does not require an account or API key.": "Fournit une recherche publique d’anime dérivée de MyAnimeList comme solution de secours. Aucun compte ni clé API n’est nécessaire.",
-  "The app directly reads CSV and Letterboxd ZIP files. An optional AI-assisted step can normalize other lists into the supported CSV shape.": "L’application lit directement les fichiers CSV et les archives ZIP Letterboxd. Une étape facultative assistée par IA peut convertir d’autres listes au format CSV pris en charge.",
-  "Flexible import help": "Aide sur l’importation flexible",
-  "The app directly previews UTF-8 CSV files and Letterboxd export ZIPs. If your list is a document, spreadsheet, text file, JSON, or an unusual export, you can first convert a copy to the small CSV format below.": "L’application prévisualise directement les fichiers CSV UTF-8 et les archives d’exportation Letterboxd. Si votre liste est un document, une feuille de calcul, un fichier texte, du JSON ou un export inhabituel, convertissez d’abord une copie au petit format CSV ci-dessous.",
-  "Decide whether your source contains ratings and identify its scale (for example, 5 stars, 10 points, or 100%).": "Déterminez si votre source contient des notes et identifiez leur échelle (par exemple 5 étoiles, 10 points ou 100 %).",
-  "Optionally paste the prompt and a copy of your list into an AI model, or use the same column rules to format it yourself.": "Vous pouvez coller l’invite et une copie de votre liste dans un modèle d’IA, ou appliquer vous-même les mêmes règles de colonnes.",
-  "Review the result, save it as a UTF-8": "Vérifiez le résultat et enregistrez-le comme fichier UTF-8",
-  "file, then use": "puis utilisez",
-  "to preview every change before committing.": "pour prévisualiser chaque modification avant de confirmer.",
-  "An AI service is optional and separate from this app. Uploading a list shares it with that provider, so remove private notes or use an offline model if that matters to you. Always review generated CSV; the app will show a preview and will not change your library until you commit it.": "Un service d’IA est facultatif et distinct de cette application. L’envoi d’une liste la partage avec ce fournisseur : retirez donc vos notes privées ou utilisez un modèle hors ligne si cela vous importe. Vérifiez toujours le CSV produit ; l’application affiche un aperçu et ne modifie pas votre bibliothèque avant votre confirmation.",
-  "Privacy note:": "Note de confidentialité :",
-  "Tracker migration file help": "Aide sur le fichier de migration",
-  "Choose an Everything archive from this app, or a watchtracker.sqlite3 database from an older installation that could not export one.": "Choisissez une archive complète de cette application, ou une base watchtracker.sqlite3 provenant d’une ancienne installation qui ne pouvait pas en exporter.",
-  "Use this only for a Personal Media Tracker archive or a legacy Personal Watch Tracker database—not for a general media list. It preserves titles, ratings, statuses, notes, tags, viewing history, metadata, deleted items, and portable preferences. Credentials are excluded.": "Utilisez cette option uniquement pour une archive Personal Media Tracker ou une ancienne base Personal Watch Tracker, et non pour une liste multimédia générale. Elle conserve les titres, notes, statuts, commentaires, étiquettes, historiques, métadonnées, éléments supprimés et préférences transférables. Les identifiants sont exclus.",
-  "Importing replaces the current library only after the selected file is verified again. A safety backup is created first.": "L’importation ne remplace la bibliothèque actuelle qu’après une nouvelle vérification du fichier choisi. Une sauvegarde de sécurité est d’abord créée.",
-  "The current database is safety-backed up before a validated restore.": "La base actuelle est sauvegardée par sécurité avant toute restauration validée.",
-  "Legacy database help": "Aide sur l’ancienne base de données",
-  "For an older Personal Watch Tracker only. The selected database is validated and copied; the source file is never moved or deleted.": "Uniquement pour une ancienne installation de Personal Watch Tracker. La base choisie est validée et copiée ; le fichier source n’est jamais déplacé ni supprimé.",
-  "If the older tracker cannot export a ZIP, select its": "Si l’ancien tracker ne peut pas exporter d’archive ZIP, choisissez son fichier",
-  "file. The original is copied and never deleted.": "Le fichier d’origine est copié et n’est jamais supprimé.",
-  "Your library, notes, ratings, imports, and backups stay on this computer unless you deliberately copy or export them.": "Votre bibliothèque, vos notes, vos évaluations, vos importations et vos sauvegardes restent sur cet ordinateur sauf si vous décidez de les copier ou de les exporter.",
-  "Provider searches contact TMDb, AniList, or Jikan; poster loading contacts their image services. Manual update checks contact GitHub. Personal Media Tracker has no account, central server, telemetry, or behavioral analytics.": "Les recherches contactent TMDb, AniList ou Jikan, et le chargement des affiches contacte leurs services d’images. Les recherches manuelles de mises à jour contactent GitHub. Personal Media Tracker n’utilise ni compte, ni serveur central, ni télémétrie, ni analyse comportementale.",
-  "Shortcuts are disabled while you are typing. Tab and arrow-key navigation continue to follow standard accessible controls.": "Les raccourcis sont désactivés pendant la saisie. La touche Tab et les flèches conservent le comportement accessible standard.",
-  "This product uses the TMDB API but is not endorsed or certified by TMDB. Anime metadata may be provided by AniList and Jikan/MyAnimeList.": "Ce produit utilise l’API TMDB, mais n’est ni approuvé ni certifié par TMDB. Les métadonnées d’anime peuvent provenir d’AniList et de Jikan/MyAnimeList.",
-  "Track movies, TV, limited series, and anime in a library that lives on this computer. There is no account, cloud database, or telemetry.": "Suivez films, séries, séries limitées et anime dans une bibliothèque conservée sur cet ordinateur. Aucun compte, aucune base infonuagique et aucune télémétrie ne sont utilisés.",
-  "Automatic": "Automatique",
-  "Library pages": "Pages de la bibliothèque",
-  "Primary": "Navigation principale",
-  "or": "ou",
-  "＋ Add manually": "＋ Ajouter manuellement",
-  "Saving appearance…": "Enregistrement de l’apparence…",
-  "Saved on this device, but portable-backup sync is pending. Change the option once more to retry.": "Enregistré sur cet appareil, mais la synchronisation avec les sauvegardes transférables est en attente. Modifiez de nouveau l’option pour réessayer.",
-  "Entry updated": "Titre mis à jour",
-  "Changes saved": "Modifications enregistrées",
-  "Metadata attached": "Métadonnées associées",
-  "Rating saved": "Note enregistrée",
-  "Manual title added": "Titre manuel ajouté",
-  "Import complete": "Importation terminée",
-  "Metadata settings saved": "Paramètres des métadonnées enregistrés",
-  "Settings saved": "Paramètres enregistrés",
-  "Backup created safely": "Sauvegarde créée en toute sécurité",
-  "Existing database imported": "Base de données existante importée",
-  "Backup restored": "Sauvegarde restaurée",
-  "Complete library imported": "Bibliothèque complète importée",
-  "Rewatch added today": "Revisionnage ajouté aujourd’hui",
-  "Entry restored": "Titre restauré",
-  "Conversion prompt copied": "Invite de conversion copiée",
-  "Export saved": "Exportation enregistrée",
-  "Export was not saved": "L’exportation n’a pas été enregistrée",
-  "Export could not be saved. Your library was not changed.": "L’exportation n’a pas pu être enregistrée. Votre bibliothèque n’a pas été modifiée.",
-  "Active Shows": "Séries en diffusion",
-  "Series dashboard": "Séries en diffusion",
-  "Notifications": "Notifications",
-  "Check library now": "Vérifier la bibliothèque",
-  "Library release check": "Vérification des sorties de la bibliothèque",
-  "Choose manual or automatic checks below.": "Choisissez ci-dessous une vérification manuelle ou automatique.",
-  "When to check": "Quand vérifier",
-  "Choose…": "Choisir…",
-  "Only when I press Check library now": "Seulement lorsque je vérifie la bibliothèque",
-  "Automatically while PMT is open": "Automatiquement lorsque PMT est ouvert",
-  "Followed series": "Séries suivies",
-  "Watching progress": "Progression du visionnage",
-  "Up Next": "À regarder ensuite",
-  "Provider schedule": "Calendrier du fournisseur",
-  "Upcoming air dates": "Prochaines dates de diffusion",
-  "Open calendar": "Ouvrir le calendrier",
-  "What appears here": "Ce qui apparaît ici",
-  "Download .ics snapshot": "Télécharger l’instantané .ics",
-  "Back to Active Shows": "Retour aux séries en diffusion",
-  "Your ordered favourites": "Vos favoris classés",
-  "How technical scores work": "Fonctionnement des scores techniques",
-  "Apply": "Appliquer",
-  "Advanced rankings": "Classements avancés",
-  "Your personal rating is always the anchor.": "Votre note personnelle reste toujours le point de départ.",
-  "PMT never silently replaces or rewrites it.": "PMT ne la remplace et ne la modifie jamais silencieusement.",
-  "The calculation at a glance": "Le calcul en bref",
-  "Technical score": "Score technique",
-  "Rubric adjustment": "Ajustement du questionnaire",
-  "Comparison adjustment": "Ajustement des comparaisons",
-  "maximum ±0.75": "maximum ±0,75",
-  "Work in progress.": "Travail en cours.",
-  "Structured title evidence": "Évaluation structurée du titre",
-  "Direct comparisons": "Comparaisons directes",
-  "Evidence coverage": "Couverture des données",
-  "Rewatches": "Revisionnages",
-  "Stable ordering": "Ordre stable",
-  "Technical rankings are an interpretation layer over your ratings—not an objective judgment about a title.": "Les classements techniques interprètent vos notes ; ils ne constituent pas un jugement objectif sur un titre.",
-  "Advanced ranking refinement": "Affinement avancé du classement",
-  "How much would you like to refine?": "Quelle partie souhaitez-vous affiner ?",
-  "Small focused portion": "Petite sélection ciblée",
-  "Entire rated library": "Toute la bibliothèque notée",
-  "Optional release tracking": "Suivi facultatif des sorties",
-  "When should PMT check your library?": "Quand PMT doit-il vérifier votre bibliothèque ?",
-  "Only when I ask": "Seulement lorsque je le demande",
-  "Title evidence · stage 2": "Évaluation du titre · étape 2",
-  "Refine title evidence": "Affiner l’évaluation du titre",
-  "Optional detail & private reflection": "Détails facultatifs et réflexion privée",
-  "Private reflection": "Réflexion privée",
-  "Reset answers": "Réinitialiser les réponses",
-  "Save draft & pause": "Enregistrer le brouillon et mettre en pause",
-  "Save without changing rating": "Enregistrer sans modifier la note",
-  "Keep my rating & continue": "Conserver ma note et continuer",
-  "Taste calibration": "Étalonnage des préférences",
-  "Which do you prefer overall?": "Lequel préférez-vous dans l’ensemble ?",
-  "Prefer left": "Préférer celui de gauche",
-  "Tie": "Égalité",
-  "Prefer right": "Préférer celui de droite",
-  "Skip this pair": "Passer cette paire",
-  "Under development": "En cours de développement",
-  "Release notifications": "Notifications de sorties",
-  "Notifications are still under development.": "Les notifications sont encore en cours de développement.",
-  "No change": "Aucun changement",
-  "Not refined": "Non affiné",
-  "Developing evidence": "Données en développement",
-  "Supported": "Étayé",
-  "Well supported": "Bien étayé",
-  "Skip": "Passer",
-  "Calculation status": "État du calcul",
-  "Overall refinement progress": "Progression globale de l’affinement",
-  "Your personal ratings remain unchanged. The process first calibrates close calls with comparisons, then records structured evidence for individual titles.": "Vos notes personnelles restent inchangées. Le processus calibre d’abord les choix serrés par des comparaisons, puis enregistre une évaluation structurée pour chaque titre.",
-  "About 5 comparisons, then up to 3 titles that currently have the weakest technical evidence. A good trial or quick tune-up.": "Environ 5 comparaisons, puis jusqu’à 3 titres dont les données techniques sont actuellement les plus faibles. Idéal pour essayer ou ajuster rapidement le classement.",
-  "A long, resumable process: broader comparisons followed by evidence questions for every rated title. Best statistical coverage and intended to be completed over multiple sessions.": "Un processus long et reprenable : des comparaisons plus larges, puis des questions d’évaluation pour chaque titre noté. Il offre la meilleure couverture statistique et peut être réalisé en plusieurs séances.",
-  "Actual rewatch count is shown during reflection, but it never adds technical-ranking points automatically. You decide whether return value matters through an optional question.": "Le nombre réel de revisionnages est affiché pendant la réflexion, mais n’ajoute jamais automatiquement de points au classement technique. Une question facultative vous permet d’indiquer l’importance d’un futur revisionnage.",
-  "Answer the core questions to create usable evidence.": "Répondez aux questions principales pour créer des données utilisables.",
-  "Included only in full backups and the deliberately private advanced-ratings JSON export.": "Inclus uniquement dans les sauvegardes complètes et dans l’export JSON volontairement privé des notes avancées.",
-  "Choose the title you prefer overall. These nearby comparisons refine technical order and never rewrite personal ratings.": "Choisissez le titre que vous préférez dans l’ensemble. Ces comparaisons proches affinent l’ordre technique sans jamais modifier les notes personnelles.",
-  "The final result is kept between 1 and 10. Evidence coverage reduces the rubric influence, while comparison reliability uses": "Le résultat final reste compris entre 1 et 10. La couverture des données réduit l’influence du questionnaire, tandis que la fiabilité des comparaisons utilise",
-  "so a few choices cannot move a title too far.": "afin que quelques choix ne déplacent pas excessivement un titre.",
-  "Your answers about impact, distinctiveness, freshness, engagement, coherence, and lasting value can make a small bounded adjustment.": "Vos réponses sur l’impact, le caractère distinctif, l’originalité, l’engagement, la cohérence et la valeur durable peuvent produire un petit ajustement limité.",
-  "Your choices between nearby titles help settle close ordering. Comparison influence is also bounded.": "Vos choix entre des titres proches aident à départager les classements serrés. L’influence des comparaisons est également limitée.",
-  "Completed questions and comparisons determine how well supported the technical score is. “Not refined” means PMT has little or no advanced evidence for that title.": "Les questions et comparaisons terminées déterminent le niveau de données étayant le score technique. « Non affiné » signifie que PMT possède peu ou pas de données avancées pour ce titre.",
-  "Stored rewatches remain useful context and future insight data, but never add automatic ranking points.": "Les revisionnages enregistrés restent un contexte utile et pourront alimenter de futurs aperçus, mais n’ajoutent jamais automatiquement de points.",
-  "When scores remain tied, PMT uses deterministic tie-breaking so the list does not jump around between refreshes.": "Lorsque les scores restent égaux, PMT utilise un départage déterministe afin que la liste ne change pas arbitrairement à chaque actualisation.",
-  "Only library shows with a provider-confirmed episode due in the next 60 days appear here. “Active” means an announced air date—not guaranteed streaming availability. Run a library check to discover or refresh verified TV and anime.": "Seules les séries de la bibliothèque ayant un épisode confirmé par le fournisseur dans les 60 prochains jours apparaissent ici. « En diffusion » désigne une date annoncée, sans garantir la disponibilité en streaming. Vérifiez la bibliothèque pour découvrir ou actualiser les séries et anime vérifiés.",
-  "What a library check does:": "Fonctionnement de la vérification :",
-  "PMT looks only at TV and anime entries with an exact TMDB TV identity, then stores their provider schedule locally. It displays a tile here only when TMDB has announced an episode within 60 days. One TMDB read-access token is enough; automatic checks run only while PMT is open.": "PMT examine uniquement les séries et anime possédant une identité TMDB TV exacte, puis enregistre localement leur calendrier. Une tuile apparaît ici seulement si TMDB annonce un épisode dans les 60 jours. Un seul jeton d’accès TMDB suffit ; les vérifications automatiques ont lieu uniquement pendant que PMT est ouvert.",
-  "This button is being kept in place for the future design, but PMT will not present or manage release alerts here yet. Active Shows and the Release Calendar remain available.": "Ce bouton est conservé pour la future interface, mais PMT ne présente ni ne gère encore les alertes de sortie ici. Les séries en diffusion et le calendrier des sorties restent disponibles.",
-  "Choose once now; you can change this anytime on Active Shows. Either choice keeps your library and stored schedules local.": "Choisissez maintenant ; vous pourrez modifier ce réglage à tout moment dans Séries en diffusion. Dans les deux cas, votre bibliothèque et les calendriers enregistrés restent locaux.",
-  "Nothing runs in the background. Press Check library now whenever you want updated air dates.": "Rien ne s’exécute en arrière-plan. Appuyez sur Vérifier la bibliothèque lorsque vous souhaitez actualiser les dates de diffusion.",
-  "Check on launch, then periodically while this app or configured server stays running. PMT stops checking when it closes.": "Vérifie au lancement, puis périodiquement tant que l’application ou le serveur configuré fonctionne. PMT arrête les vérifications à sa fermeture.",
-  "Checks require a TMDB token and an exact TMDB TV match. Only shows with an announced episode in the next 60 days appear on Active Shows.": "Les vérifications nécessitent un jeton TMDB et une correspondance TMDB TV exacte. Seules les séries ayant un épisode annoncé dans les 60 prochains jours apparaissent dans Séries en diffusion.",
-  "Run a library check to cache schedules for TV and anime entries with an exact TMDB TV identity. PMT places only provider-confirmed air dates here; it does not claim an episode is available to stream.": "Vérifiez la bibliothèque pour enregistrer les calendriers des séries et anime possédant une identité TMDB TV exacte. PMT affiche uniquement les dates confirmées par le fournisseur, sans prétendre qu’un épisode est disponible en streaming."
-};
+const frenchText = {};
 Object.assign(frenchText, window.PMT_LOCALES?.fr || {});
 const supportedInterfaceLanguages = new Set(["en", "fr", "zh-CN"]);
 const interfaceCatalogs = {
@@ -761,27 +147,7 @@ const interfaceCatalogs = {
   "zh-CN": window.PMT_LOCALES?.["zh-CN"] || {}
 };
 
-const frenchRubricText = {
-  engagement_pacing: ["Dans quelle mesure son rythme vous a-t-il maintenu dans l’expérience ?", "Rarement captivant", "Constamment captivant"],
-  distinctiveness_freshness: ["Dans quelle mesure vous a-t-il semblé distinctif ou original ?", "Très familier", "Très distinctif"],
-  emotional_intellectual_intensity: ["Quelle a été la force de l’expérience émotionnelle ou intellectuelle ?", "Très légère", "Très intense"],
-  consistency_tolerance: ["Dans quelle mesure l’ensemble est-il resté cohérent malgré ses passages inégaux ?", "Les inégalités dominaient", "Très cohérent"],
-  return_desire: ["À quel point souhaitez-vous y revenir ?", "Aucune envie d’y revenir", "Forte envie d’y revenir"],
-  commitment_fit: ["Sa durée ou son nombre d’épisodes en valaient-ils la peine ?", "L’investissement n’en valait pas la peine", "L’investissement en valait vraiment la peine"],
-  impact: ["Quelle a été la force de son impact émotionnel ou intellectuel ?", "Peu d’impact", "Impact profond et durable"],
-  distinctiveness: ["Avait-il un caractère ou une identité unique, reconnaissable entre tous ?", "Difficile à distinguer", "Identité singulière"],
-  formula_freshness: ["Était-il trop conventionnel, ou utilisait-il des idées familières d’une manière nouvelle ?", "Très conventionnel", "Original ou inventif"],
-  engagement: ["Avec quelle constance a-t-il retenu votre attention et votre implication ?", "Souvent peu captivant", "Totalement captivant"],
-  coherence: ["Dans quelle mesure ses idées, sa réalisation, son rythme et sa fin formaient-ils un ensemble cohérent ?", "Décousu ou inégal", "Exceptionnellement cohérent"],
-  lasting_value: ["À quel point vous est-il resté en mémoire par la suite ?", "À peine mémorable ensuite", "M’est fortement resté en mémoire"],
-  consistency: ["Sur l’ensemble de sa durée, la qualité était-elle constante ?", "Très inégal", "Constamment réussi"],
-  personal_significance: ["Quelle importance personnelle avait-il au-delà de ses qualités générales ?", "Peu important personnellement", "Profondément personnel"],
-  rewatch_desire: ["Indépendamment de vos visionnages passés, à quel point souhaitez-vous y revenir ?", "Aucune envie d’y revenir", "Forte envie d’y revenir"],
-  reward_vs_flaws: ["Dans quelle mesure ses qualités l’ont-elles emporté sur les défauts remarqués ?", "Les défauts dominaient", "Les qualités dominaient"],
-  enjoyment: ["À quel point l’expérience vous a-t-elle satisfait ?", "Peu satisfaisante", "Extrêmement satisfaisante"],
-  execution: ["Dans quelle mesure a-t-il réussi ce qu’il semblait vouloir accomplir ?", "Peu réussi", "Exceptionnellement réussi"],
-  memorability: ["À quel point reste-t-il distinct dans votre mémoire ?", "S’efface rapidement", "Inoubliable"]
-};
+const frenchRubricText = {};
 const rubricCatalogs = {
   fr: frenchRubricText,
   "zh-CN": window.PMT_RUBRICS?.["zh-CN"] || {}
@@ -1063,8 +429,24 @@ function localizeTree(root = document.body) {
   });
 }
 
+let interfaceLanguageRevision = 0;
 function applyInterfaceLanguage(language, {persist = true} = {}) {
   const selected = supportedInterfaceLanguages.has(language) ? language : "en";
+  const revision = ++interfaceLanguageRevision;
+  if (selected !== "en" && !window.PMTLocaleLoader.loaded(selected)) {
+    return window.PMTLocaleLoader(selected).then(() => {
+      if (revision !== interfaceLanguageRevision) return;
+      if (selected === "fr") {
+        Object.assign(frenchText, window.PMT_FRENCH_BASE);
+        Object.assign(frenchRubricText, window.PMT_FRENCH_RUBRIC);
+        window.PMT_LOCALES.fr = Object.assign({}, window.PMT_FRENCH_BASE, window.PMT_LOCALES.fr || {});
+      }
+      Object.assign(interfaceCatalogs[selected], window.PMT_LOCALES[selected]);
+      if (window.PMT_RUBRICS?.[selected]) Object.assign(rubricCatalogs[selected], window.PMT_RUBRICS[selected]);
+      for (const [english, translated] of Object.entries(interfaceCatalogs[selected])) interfaceEnglishText.set(translated, english);
+      return applyInterfaceLanguage(selected, {persist});
+    }).catch(error => { if (revision === interfaceLanguageRevision) toast(error.message); });
+  }
   const changed = state.interfaceLanguage !== selected;
   state.interfaceLanguage = selected;
   if (persist) {
@@ -1434,7 +816,7 @@ async function api(path, options = {}) {
     if (response.status === 401 && state.accessMode === "server") showOwnerLogin();
     throw new Error(body.error?.message || `Request failed (${response.status})`);
   }
-  if (options.method && !["GET", "HEAD"].includes(options.method.toUpperCase())) document.dispatchEvent(new Event("pmt-data-changed"));
+  if (options.method && !["GET", "HEAD"].includes(options.method.toUpperCase())) document.dispatchEvent(new CustomEvent("pmt-data-changed", {detail: {path, method: options.method.toUpperCase()}}));
   if (response.status === 204) return null;
   return response.json();
 }
@@ -2226,18 +1608,21 @@ async function runSearch() {
   const results = $("#search-results");
   $("#duplicate-actions").hidden = true;
   $("#quick-add-panel").classList.toggle("has-results", query.length >= 1);
+  state.searchController?.abort();
   if (query.length < 1) {
     results.innerHTML = "";
     showMessage($("#search-state"), "");
     return;
   }
   state.searchController?.abort();
-  state.searchController = new AbortController();
+  const work = new AbortController();
+  state.searchController = work;
   showMessage($("#search-state"), "Searching…");
   try {
     const type = $("#search-type").value;
-    const data = await api(`/api/search?q=${encodeURIComponent(query)}${type ? `&media_type=${type}` : ""}`, {signal: state.searchController.signal});
-    showMessage($("#search-state"), data.warnings.join(" ") || (data.results.length ? `${data.results.length} result${data.results.length === 1 ? "" : "s"}` : "No provider matches. Try manual add."));
+    await window.PMTMetadataSearch(query, type, {signal: work.signal, onUpdate: data => {
+    if (work.signal.aborted) return;
+    showMessage($("#search-state"), (!data.complete ? `${translatedText("Searching…")} ${data.completed}/${data.total}` : data.warnings.join(" ")) || (data.results.length ? `${data.results.length} result${data.results.length === 1 ? "" : "s"}` : "No provider matches. Try manual add."));
     results.innerHTML = data.results.map((item, index) => `<li><button class="search-result" data-index="${index}" style="--i:${index}">
       ${imageHtml(item.poster_url, item.title, "poster")}
       <span><strong translate="no">${esc(item.title)}</strong><small><span translate="no">${esc(item.original_title || "")} ${item.original_title ? "· " : ""}${esc(item.year || "Year unknown")}</span> · ${esc(mediaLabel(item.media_type))}</small><small translate="no">${esc((item.overview || "").slice(0, 150))}</small></span>
@@ -2245,9 +1630,11 @@ async function runSearch() {
     $$(".search-result", results).forEach(button => button.addEventListener("click", () => {
       clearTimeout(state.searchTimer);
       state.searchTimer = null;
+      work.abort();
       openQuickAddDetails(data.results[Number(button.dataset.index)]);
     }));
     bindPosterFallbacks(results);
+    }});
   } catch (error) {
     if (error.name !== "AbortError") showMessage($("#search-state"), `${error.message} You can still add manually.`, true);
   }
@@ -2470,7 +1857,11 @@ function episodeProgressHtml(entry, {compact = false} = {}) {
   return `<span role="group" class="card-episode-progress${compact ? " compact-episode-progress" : ""}" data-episode-progress data-watched="${watched}" data-total="${total}" aria-label="${label}">${controls}</span>`;
 }
 
+const entrySnapshots = new Map();
+document.addEventListener("pmt-principal-changed", () => entrySnapshots.clear());
 function cardHtml(entry) {
+  entrySnapshots.set(entry.id, entry);
+  while (entrySnapshots.size > 100) entrySnapshots.delete(entrySnapshots.keys().next().value);
   rememberDisplayEntry(entry);
   const item = entry.catalog_item;
   const title = item.canonical_title;
@@ -2628,408 +2019,6 @@ function bindCards(root = $("#library")) {
   $$(".entry-card", root).forEach(bindEntryCard);
   $("[data-empty-search]", root)?.addEventListener("click", focusQuickAdd);
   $("[data-empty-import]", root)?.addEventListener("click", () => openImportChooser());
-}
-
-async function loadAllActiveEntries() {
-  const first = await api("/api/entries?page=1&page_size=100&sort=title&direction=asc");
-  const responses = await Promise.all(
-    Array.from({length: Math.max(0, first.pages - 1)}, (_, index) =>
-      api(`/api/entries?page=${index + 2}&page_size=100&sort=title&direction=asc`)
-    )
-  );
-  return [first, ...responses].flatMap(page => page.items);
-}
-
-function renderMediaLists(lists) {
-  const container = $("#media-lists");
-  if (!lists.length) {
-    container.innerHTML = state.listScope === "shared"
-      ? `<div class="empty-state"><span class="empty-monogram" aria-hidden="true">PMT</span><h3>${esc(translatedText("No shared lists yet"))}</h3><p>${esc(translatedText("Import a PMT shared-list file here. It never imports another person’s ratings, notes, or history."))}</p></div>`
-      : `<div class="empty-state"><span class="empty-monogram" aria-hidden="true">PMT</span><h3>${esc(translatedText("Create your first list"))}</h3><p>${esc(translatedText("Use a list for a watch night, a theme, or anything else you want to group."))}</p></div>`;
-    return;
-  }
-  container.innerHTML = lists.map(mediaList => {
-    const date = new Date(mediaList.created_at).toLocaleDateString(interfaceLocale(), {year: "numeric", month: "short", day: "numeric"});
-    const ownership = mediaList.current_user_role === "owner" ? "" : ` · ${mediaList.current_user_role}`;
-    const origin = mediaList.source_kind === "portable" ? mediaList.source_label : null;
-    return `<button type="button" class="media-list-summary" data-open-list="${mediaList.id}"><span><small>${origin ? `${esc(origin)} · ` : ""}${esc(translatedText(mediaList.pinned_to_navigation ? "Pinned to navigation" : `Created ${date}`))}${esc(ownership)}</small><strong translate="no">${esc(mediaList.name)}</strong></span><span class="media-list-summary-tail">${state.listScope === "shared" || mediaList.visibility === "shared" ? `<span class="chip">${esc(translatedText("Shared"))}</span>` : ""}<span class="chip">${countText(mediaList.items.length, "title", "titles", "titre", "titres")}</span><svg aria-hidden="true"><use href="#icon-chevron"></use></svg></span></button>`;
-  }).join("");
-  $$('[data-open-list]', container).forEach(button => button.addEventListener("click", () => openList(button.dataset.openList)));
-}
-
-function renderPinnedListNavigation(lists) {
-  const container = $("#custom-list-navigation");
-  if (!container) return;
-  const pinned = lists.filter(mediaList => mediaList.pinned_to_navigation).slice(0, 5);
-  container.innerHTML = pinned.map(mediaList => `<button type="button" class="nav-button custom-list-nav-button" data-view="list_detail" data-list-nav="${mediaList.id}" title="${esc(mediaList.name)}"><svg aria-hidden="true"><use href="#icon-list"></use></svg><span class="nav-label" translate="no">${esc(mediaList.name)}</span></button>`).join("");
-  $$("[data-list-nav]", container).forEach(button => button.addEventListener("click", () => openList(button.dataset.listNav)));
-}
-
-function openList(listId) {
-  state.activeListId = listId;
-  state.activeList = null;
-  switchView("list_detail", {push: true, scrollTop: true});
-}
-
-async function loadLists() {
-  const container = $("#media-lists");
-  container.setAttribute("aria-busy", "true");
-  showMessage($("#lists-state"), "Loading lists…");
-  try {
-    const lists = await api(`/api/lists?sort=${encodeURIComponent(state.listSort)}&direction=${state.listSortDirection}`);
-    state.listsLoaded = true;
-    const visible = lists.filter(mediaList => state.listScope === "own"
-      ? mediaList.source_kind !== "portable" && mediaList.current_user_role === "owner"
-      : mediaList.source_kind === "portable" || mediaList.current_user_role !== "owner");
-    $$("[data-list-scope]").forEach(button => {
-      const active = button.dataset.listScope === state.listScope;
-      button.setAttribute("aria-pressed", String(active));
-      button.classList.toggle("active", active);
-    });
-    $("#owned-list-actions").hidden = state.listScope !== "own";
-    $("#import-shared-list-form").hidden = state.listScope !== "shared";
-    $("#lists-eyebrow").textContent = translatedText(state.listScope === "shared" ? "Shared collections" : "Your own collections");
-    $("#lists-hint").textContent = translatedText(state.listScope === "shared"
-      ? "Shared lists are portable snapshots or lists another server user shared with you. Importing one never changes your Library."
-      : "Lists organize titles already in your Library. Removing a title from a list never deletes it from PMT.");
-    renderMediaLists(visible);
-    renderPinnedListNavigation(lists);
-    await loadListNotifications();
-    showMessage($("#lists-state"), "");
-  } catch (error) {
-    state.listsLoaded = false;
-    container.innerHTML = "";
-    showMessage($("#lists-state"), error.message, true);
-  } finally { container.setAttribute("aria-busy", "false"); }
-}
-
-async function loadListNotifications() {
-  let inbox;
-  try { inbox = await api("/api/v1/notifications?limit=100"); }
-  catch (error) { showMessage($("#notifications-state"), error.message, true); return; }
-  const releases = (inbox.items || []).filter(item => item.source_kind === "release" || item.event_type.startsWith("release."));
-  const lists = (inbox.items || []).filter(item => !releases.includes(item));
-  const unread = Number(inbox.unread || 0);
-  $("#navigation-notification-count").textContent = String(unread);
-  $("#navigation-notification-count").hidden = unread === 0;
-  $("#release-notification-count").textContent = String(releases.length);
-  $("#list-notification-count").textContent = String(lists.length);
-  $("#release-notifications").innerHTML = releases.length
-    ? releases.map(item => {
-      const label = translatedText(item.event_type.split(".").pop().replaceAll("_", " ").replace(/\b\w/g, part => part.toUpperCase()));
-      const when = item.effective_date ? formatDate(item.effective_date) : translatedText("Date not announced");
-      return `<article class="integration-card ${item.read ? "" : "notification-unread"}"><div><strong translate="no">${esc(item.title)}</strong><p>${esc(label)} · ${esc(when)}</p><p class="muted">${esc(new Date(item.created_at).toLocaleString(interfaceLocale()))}</p></div><div class="metadata-actions">${item.resource_id ? `<button type="button" class="quiet" data-open-release-entry="${esc(item.resource_id)}">Open title</button>` : ""}${!item.read ? `<button type="button" class="quiet" data-notification-action="read" data-notification-source="${esc(item.source_kind)}" data-notification-id="${esc(item.id)}">Mark read</button>` : ""}<button type="button" class="quiet-danger" data-notification-action="dismiss" data-notification-source="${esc(item.source_kind)}" data-notification-id="${esc(item.id)}">Dismiss</button></div></article>`;
-    }).join("")
-    : `<p class="muted">No release alerts yet. Apprise is not required. Follow a verified series and choose Sync now; PMT will show the nearest upcoming episode here and alert you to later schedule changes.</p>`;
-  $("#list-notifications").innerHTML = lists.length ? lists.map(item => `<article class="integration-card ${item.read ? "" : "notification-unread"}"><div><strong>${esc(item.title)}</strong><p>${esc(item.message)}</p><p class="muted">${esc(new Date(item.created_at).toLocaleString(interfaceLocale()))}</p></div><div class="metadata-actions">${item.resource_type === "media_list" ? `<button type="button" class="quiet" data-open-notification-list="${esc(item.resource_id)}">Open list</button>` : ""}${!item.read ? `<button type="button" class="quiet" data-notification-action="read" data-notification-source="${esc(item.source_kind)}" data-notification-id="${esc(item.id)}">Mark read</button>` : ""}<button type="button" class="quiet-danger" data-notification-action="dismiss" data-notification-source="${esc(item.source_kind)}" data-notification-id="${esc(item.id)}">Dismiss</button></div></article>`).join("") : `<p class="muted">No shared-list or integration notifications.</p>`;
-  $("#collaboration-notification-section").hidden = false;
-  showMessage($("#notifications-state"), "");
-  await loadNotificationSettings();
-}
-
-async function manageReleaseNotification(event) {
-  const open = event.target.closest("[data-open-release-entry]");
-  if (open) {
-    switchView("library", {push: true, scrollTop: true});
-    await openEntry(open.dataset.openReleaseEntry, "releases");
-    return;
-  }
-  const button = event.target.closest("[data-notification-action]");
-  if (!button) return;
-  try {
-    await api(`/api/v1/notifications/${button.dataset.notificationSource}/${button.dataset.notificationId}`, {
-      method: "PATCH",
-      body: JSON.stringify({action: button.dataset.notificationAction})
-    });
-    await loadListNotifications();
-  } catch (error) { showMessage($("#notifications-state"), error.message, true); }
-}
-
-async function manageListNotification(event) {
-  const open = event.target.closest("[data-open-notification-list]");
-  if (open) return openList(open.dataset.openNotificationList);
-  const button = event.target.closest("[data-notification-action]");
-  if (!button) return;
-  try {
-    await api(`/api/v1/notifications/${button.dataset.notificationSource}/${button.dataset.notificationId}`, {method: "PATCH", body: JSON.stringify({action: button.dataset.notificationAction})});
-    await loadListNotifications();
-  } catch (error) { showMessage($("#notifications-state"), error.message, true); }
-}
-
-async function loadNotificationSettings() {
-  try {
-    const data = await api("/api/v1/notification-settings");
-    state.notificationRules = data.rules || [];
-    const endpointSelect = $("#notification-rule-endpoint");
-    endpointSelect.innerHTML = `<option value="">In-app only</option>${(data.endpoints || []).map(item => `<option value="${esc(item.id)}">${esc(item.label)}</option>`).join("")}`;
-    $("#notification-endpoint-list").innerHTML = (data.endpoints || []).length ? data.endpoints.map(item => `<article class="integration-card" data-notification-endpoint="${esc(item.id)}"><div><strong>${esc(item.label)}</strong><p class="muted">${esc(item.redacted_hint)} · ${item.enabled ? "Enabled" : "Paused"}${item.last_success_at ? ` · Last sent ${esc(new Date(item.last_success_at).toLocaleString(interfaceLocale()))}` : ""}</p>${item.last_failure_code ? `<p class="warning-text">Needs attention: ${esc(item.last_failure_code)}</p>` : ""}</div><div class="metadata-actions"><button type="button" class="quiet" data-endpoint-action="test">Send test</button><button type="button" class="quiet" data-endpoint-action="toggle">${item.enabled ? "Pause" : "Resume"}</button><button type="button" class="quiet-danger" data-endpoint-action="delete">Remove</button></div></article>`).join("") : `<p class="muted">No external destinations. In-app notifications still work.</p>`;
-    $("#notification-rule-list").innerHTML = state.notificationRules.length ? state.notificationRules.map((item, index) => `<article class="integration-card"><div><strong>${esc(item.event_pattern)}</strong><p class="muted">${item.external_enabled ? "External + in-app" : "In-app only"}${item.lead_time_hours ? ` · ${item.lead_time_hours} hours before` : ""}${item.quiet_start ? ` · Quiet ${esc(item.quiet_start)}–${esc(item.quiet_end)} ${esc(item.timezone)}` : ""}</p></div><button type="button" class="quiet-danger" data-rule-remove="${index}">Remove</button></article>`).join("") : `<p class="muted">No custom rules yet. Existing in-app release and collaboration alerts remain available.</p>`;
-    const embedded = (data.capabilities || []).find(item => item.adapter === "apprise");
-    const option = $("#notification-endpoint-form [value='apprise']");
-    option.disabled = !embedded?.available;
-    if (!embedded?.available && $("#notification-endpoint-form [name='adapter']").value === "apprise") $("#notification-endpoint-form [name='adapter']").value = "apprise_api";
-    $("#add-managed-apprise").hidden = !data.managed_apprise_api_available;
-    showMessage($("#notification-settings-state"), embedded?.available ? "" : "Embedded Apprise is unavailable in this build; a trusted Apprise API remains available.");
-  } catch (error) { showMessage($("#notification-settings-state"), error.message, true); }
-}
-
-async function createNotificationEndpoint(event) {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.currentTarget));
-  try {
-    await api("/api/v1/notification-endpoints", {method: "POST", body: JSON.stringify(data)});
-    event.currentTarget.reset();
-    await loadNotificationSettings();
-    toast("Notification destination saved");
-  } catch (error) { showMessage($("#notification-settings-state"), error.message, true); }
-}
-
-async function addManagedAppriseEndpoint() {
-  const button = $("#add-managed-apprise");
-  button.disabled = true;
-  try {
-    await api("/api/v1/notification-endpoints/managed-apprise", {method: "POST", body: "{}"});
-    await loadNotificationSettings();
-    toast("Docker Apprise API added");
-  } catch (error) { showMessage($("#notification-settings-state"), error.message, true); }
-  finally { button.disabled = false; }
-}
-
-async function saveNotificationRules(rules) {
-  await api("/api/v1/notification-settings", {method: "PUT", body: JSON.stringify({rules})});
-  await loadNotificationSettings();
-}
-
-async function addNotificationRule(event) {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.currentTarget));
-  data.enabled = true;
-  data.in_app_enabled = true;
-  data.external_enabled = data.external_enabled === "on";
-  data.lead_time_hours = Number(data.lead_time_hours || 0);
-  data.quiet_start ||= null;
-  data.quiet_end ||= null;
-  data.endpoint_id ||= null;
-  try { await saveNotificationRules([...state.notificationRules, data]); event.currentTarget.reset(); }
-  catch (error) { showMessage($("#notification-settings-state"), error.message, true); }
-}
-
-async function manageNotificationSettings(event) {
-  const endpointButton = event.target.closest("[data-endpoint-action]");
-  const ruleButton = event.target.closest("[data-rule-remove]");
-  try {
-    if (ruleButton) {
-      await saveNotificationRules(state.notificationRules.filter((_, index) => index !== Number(ruleButton.dataset.ruleRemove)));
-      return;
-    }
-    if (!endpointButton) return;
-    const card = endpointButton.closest("[data-notification-endpoint]");
-    const endpointId = card.dataset.notificationEndpoint;
-    const action = endpointButton.dataset.endpointAction;
-    const settings = await api("/api/v1/notification-settings");
-    const endpoint = (settings.endpoints || []).find(item => item.id === endpointId);
-    if (action === "test") await api(`/api/v1/notification-endpoints/${endpointId}/test`, {method: "POST", body: "{}"});
-    if (action === "toggle") await api(`/api/v1/notification-endpoints/${endpointId}`, {method: "PATCH", body: JSON.stringify({enabled: !endpoint.enabled, expected_version: endpoint.version})});
-    if (action === "delete") {
-      if (!await confirmAction("Remove this destination?", "Pending deliveries for it will be cancelled and its protected credential deleted.", "Remove")) return;
-      await api(`/api/v1/notification-endpoints/${endpointId}`, {method: "DELETE"});
-    }
-    await loadNotificationSettings();
-  } catch (error) { showMessage($("#notification-settings-state"), error.message, true); }
-}
-
-async function loadListNavigation() {
-  try {
-    const lists = await api("/api/lists?sort=name&direction=asc");
-    renderPinnedListNavigation(lists);
-  } catch (_) { /* Custom navigation is optional; the Lists page remains available. */ }
-}
-
-function listEntryLabel(entry) {
-  const catalog = entry.catalog_item;
-  return `${catalog.canonical_title}${catalog.release_year ? ` (${catalog.release_year})` : ""} · ${mediaLabel(catalog.media_type)}`;
-}
-
-function closeListTitleOptions() {
-  const input = $("#list-detail-title-search");
-  const options = $("#list-detail-title-options");
-  if (!input || !options) return;
-  options.hidden = true;
-  input.setAttribute("aria-expanded", "false");
-  input.removeAttribute("aria-activedescendant");
-  state.listPickerIndex = -1;
-}
-
-function selectListTitle(entry) {
-  const input = $("#list-detail-title-search");
-  const hidden = $("#list-detail-add-form [name='entry_id']");
-  input.value = listEntryLabel(entry);
-  hidden.value = entry.id;
-  $("#list-detail-add-form button[type='submit']").disabled = false;
-  closeListTitleOptions();
-}
-
-function renderListTitleOptions(query = "", {open = true} = {}) {
-  const input = $("#list-detail-title-search");
-  const hidden = $("#list-detail-add-form [name='entry_id']");
-  const options = $("#list-detail-title-options");
-  if (!input || !hidden || !options) return;
-  const normalized = query.trim().toLocaleLowerCase(interfaceLocale());
-  const matches = state.listAvailableEntries.filter(entry => {
-    const catalog = entry.catalog_item;
-    return [catalog.canonical_title, catalog.original_title, catalog.release_year]
-      .filter(Boolean)
-      .some(value => String(value).toLocaleLowerCase(interfaceLocale()).includes(normalized));
-  }).slice(0, 10);
-  state.listPickerIndex = -1;
-  input.removeAttribute("aria-activedescendant");
-  options.innerHTML = matches.length
-    ? matches.map((entry, index) => `<button id="list-title-option-${index}" type="button" role="option" aria-selected="false" data-list-title-option="${entry.id}"><span translate="no">${esc(entry.catalog_item.canonical_title)}</span><small>${entry.catalog_item.release_year || "Year unknown"} · ${esc(mediaLabel(entry.catalog_item.media_type))}</small></button>`).join("")
-    : `<p class="muted">${state.listAvailableEntries.length ? "No matching Library titles" : "No more Library titles"}</p>`;
-  $$('[data-list-title-option]', options).forEach(button => button.addEventListener("click", () => {
-    const entry = state.listAvailableEntries.find(item => item.id === button.dataset.listTitleOption);
-    if (entry) selectListTitle(entry);
-  }));
-  options.hidden = !open;
-  input.setAttribute("aria-expanded", String(open));
-}
-
-function moveListTitlePicker(direction) {
-  const input = $("#list-detail-title-search");
-  const buttons = $$('[data-list-title-option]', $("#list-detail-title-options"));
-  if (!buttons.length) return;
-  state.listPickerIndex = (state.listPickerIndex + direction + buttons.length) % buttons.length;
-  buttons.forEach((button, index) => button.setAttribute("aria-selected", String(index === state.listPickerIndex)));
-  const active = buttons[state.listPickerIndex];
-  input.setAttribute("aria-activedescendant", active.id);
-  active.scrollIntoView({block: "nearest"});
-}
-
-async function loadListDetail(listId) {
-  const container = $("#list-detail-library");
-  container.setAttribute("aria-busy", "true");
-  container.innerHTML = librarySkeletons();
-  showMessage($("#list-detail-state"), "Loading list…");
-  try {
-    const [mediaList, entries] = await Promise.all([api(`/api/lists/${listId}`), loadAllActiveEntries()]);
-    if (state.activeListId !== listId) return;
-    state.activeList = mediaList;
-    state.listLibraryEntries = entries;
-    $("#list-detail-heading").textContent = mediaList.name;
-    $("#list-detail-count").textContent = countText(mediaList.items.length, "title", "titles", "titre", "titres");
-    $("#toggle-list-navigation").textContent = mediaList.pinned_to_navigation ? "Remove from navigation" : "Add to navigation";
-    $("#toggle-list-navigation").setAttribute("aria-pressed", String(mediaList.pinned_to_navigation));
-    $("#toggle-list-navigation").hidden = mediaList.current_user_role !== "owner" || mediaList.source_kind === "portable";
-    $("#delete-current-list").hidden = mediaList.current_user_role !== "owner" && mediaList.source_kind !== "portable";
-    $("#delete-current-list").textContent = translatedText(mediaList.source_kind === "portable" ? "Remove shared list" : "Delete list");
-    const exportLink = $("#export-current-list");
-    exportLink.hidden = mediaList.source_kind === "portable";
-    exportLink.href = `/api/exports/lists/${encodeURIComponent(mediaList.id)}.pmt-list.json`;
-    $("#list-detail-add-form").hidden = !mediaList.can_edit;
-    $("#list-sharing-chip").textContent = mediaList.visibility === "shared" ? `${mediaList.members.length} members` : "Private";
-    $("#share-list-form").hidden = !mediaList.can_manage_members;
-    $("#list-sharing-panel").hidden = state.accessMode !== "server" || mediaList.source_kind === "portable";
-    renderListMembers(mediaList);
-    const included = new Set(mediaList.items.map(item => item.catalog_item.id));
-    const available = entries.filter(entry => !included.has(entry.catalog_item.id));
-    state.listAvailableEntries = available;
-    $("#list-detail-title-search").value = "";
-    $("#list-detail-title-search").disabled = !available.length;
-    $("#list-detail-title-search").placeholder = available.length ? "Search Library titles…" : "No more Library titles";
-    $("#list-detail-add-form [name='entry_id']").value = "";
-    $("#list-detail-add-form button[type='submit']").disabled = true;
-    renderListTitleOptions("", {open: false});
-    container.innerHTML = mediaList.items.length ? mediaList.items.map(item => sharedListItemHtml(item, mediaList.can_edit)).join("") : `<div class="empty-state"><h3>This list is empty</h3><p>${mediaList.can_edit ? "Add an existing Library title using the control above." : "An editor has not added any titles yet."}</p></div>`;
-    bindCards(container, () => loadListDetail(listId));
-    $$('[data-remove-current-list-item]', container).forEach(button => button.addEventListener("click", async () => {
-      try {
-        await api(`/api/v1/lists/${listId}/items/${button.dataset.removeCurrentListItem}`, {method: "DELETE"});
-        state.listsLoaded = false;
-        await loadListDetail(listId);
-      } catch (error) { toast(error.message); }
-    }));
-    $$('[data-add-shared-title]', container).forEach(button => button.addEventListener("click", async () => {
-      try {
-        await api(`/api/v1/catalog/${button.dataset.addSharedTitle}/library`, {method: "POST", body: "{}"});
-        state.libraryLoaded = false;
-        await loadListDetail(listId);
-        toast("Added to your library");
-      } catch (error) { toast(error.message); }
-    }));
-    if (mediaList.source_kind !== "portable") await loadListActivity(listId);
-    showMessage($("#list-detail-state"), "");
-  } catch (error) {
-    container.innerHTML = "";
-    showMessage($("#list-detail-state"), error.message, true);
-  } finally { container.setAttribute("aria-busy", "false"); }
-}
-
-function sharedListItemHtml(item, canEdit) {
-  const catalog = item.catalog_item;
-  const remove = canEdit ? `<button type="button" class="quiet-danger list-remove-button" data-remove-current-list-item="${esc(catalog.id)}">Remove from list</button>` : "";
-  if (item.entry) return `<div class="list-detail-tile" data-list-entry="${esc(item.entry.id)}">${cardHtml(item.entry)}${item.shared_note ? `<p class="muted shared-list-note">${esc(item.shared_note)}</p>` : ""}${remove}</div>`;
-  const title = catalog.canonical_title;
-  const poster = imageHtml(catalog.poster_url, title, "poster", `Poster for ${title}`);
-  return `<div class="list-detail-tile"><article class="entry-card shared-catalog-card media-${esc(catalog.media_type)}" data-media-hue="${titleHue(title)}" style="--media-hue:${titleHue(title)}">${poster}<div class="entry-copy"><h3 translate="no">${esc(title)}</h3><p class="entry-meta">${esc(catalog.release_year || "Year unknown")} · ${esc(mediaLabel(catalog.media_type))}</p></div><div class="entry-signals"><span class="chip">Not in your library</span></div><div class="entry-actions"><button type="button" data-add-shared-title="${esc(catalog.id)}">Add to my library</button></div></article>${item.shared_note ? `<p class="muted shared-list-note">${esc(item.shared_note)}</p>` : ""}${remove}</div>`;
-}
-
-function renderListMembers(mediaList) {
-  $("#list-members").innerHTML = (mediaList.members || []).map(member => `<article class="integration-card"><div><strong>${esc(member.display_name)}</strong><p class="muted">@${esc(member.username)} · ${esc(member.role)}</p></div>${mediaList.can_manage_members && member.role !== "owner" ? `<div class="metadata-actions"><select data-list-member-role="${esc(member.user_id)}" aria-label="Permission for ${esc(member.display_name)}"><option value="viewer" ${member.role === "viewer" ? "selected" : ""}>Viewer</option><option value="editor" ${member.role === "editor" ? "selected" : ""}>Editor</option></select><button type="button" class="quiet-danger" data-remove-list-member="${esc(member.user_id)}">Remove</button></div>` : `<span class="chip">${esc(member.role)}</span>`}</article>`).join("");
-}
-
-async function loadListActivity(listId = state.activeListId) {
-  if (!listId) return;
-  try {
-    const data = await api(`/api/v1/lists/${listId}/activity?limit=20`);
-    $("#list-activity").innerHTML = (data.items || []).length ? data.items.map(item => `<article class="integration-card"><div><strong>${esc(String(item.action).replaceAll("_", " "))}</strong><p class="muted">${esc(item.actor_display_name || "Former member")} · ${esc(new Date(item.created_at).toLocaleString(interfaceLocale()))}</p></div></article>`).join("") : `<p class="muted">No collaboration activity yet.</p>`;
-  } catch (error) { $("#list-activity").innerHTML = `<p class="error">${esc(error.message)}</p>`; }
-}
-
-async function shareActiveList(event) {
-  event.preventDefault();
-  if (!state.activeListId) return;
-  const values = Object.fromEntries(new FormData(event.currentTarget));
-  try {
-    const mediaList = await api(`/api/v1/lists/${state.activeListId}/members`, {method: "POST", body: JSON.stringify(values)});
-    state.activeList = mediaList;
-    event.currentTarget.reset();
-    await loadListDetail(state.activeListId);
-    toast("List shared");
-  } catch (error) { showMessage($("#list-detail-state"), error.message, true); }
-}
-
-async function importSharedList(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector("button[type='submit']");
-  button.disabled = true;
-  showMessage($("#lists-state"), translatedText("Checking shared-list file…"));
-  try {
-    const result = await api("/api/lists/import", {method: "POST", body: new FormData(form)});
-    form.reset();
-    state.listsLoaded = false;
-    state.listScope = "shared";
-    await loadLists();
-    toast(translatedText(result.imported ? "Shared list imported" : "This shared list was already imported"));
-  } catch (error) {
-    showMessage($("#lists-state"), error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function manageActiveListMember(event) {
-  if (!state.activeListId) return;
-  const role = event.target.closest("[data-list-member-role]");
-  const remove = event.target.closest("[data-remove-list-member]");
-  if (!role && !remove) return;
-  if (role && event.type !== "change") return;
-  const userId = role?.dataset.listMemberRole || remove?.dataset.removeListMember;
-  try {
-    if (role) await api(`/api/v1/lists/${state.activeListId}/members/${userId}`, {method: "PATCH", body: JSON.stringify({role: role.value})});
-    else await api(`/api/v1/lists/${state.activeListId}/members/${userId}`, {method: "DELETE"});
-    await loadListDetail(state.activeListId);
-  } catch (error) { showMessage($("#list-detail-state"), error.message, true); }
 }
 
 async function loadCurrentlyWatching() {
@@ -3203,7 +2192,12 @@ function seriesProgressMetrics(data) {
   return {maximum, percent: Math.min(data.progress.watched / maximum * 100, 100)};
 }
 
-function renderSeriesReleases(data) {
+let seriesReleaseController = null;
+function renderSeriesReleases(data, {fromFetch = false} = {}) {
+  if (!fromFetch) {
+    seriesReleaseController?.abort();
+    seriesReleaseController = null;
+  }
   const panel = $("#series-release-panel");
   state.currentSeries = data;
   if (!data.supported) {
@@ -3243,11 +2237,19 @@ async function loadEntryReleases() {
     state.releaseEntryId = state.currentEntry.id;
     state.openSeasonId = null;
   }
+  seriesReleaseController?.abort();
+  const work = new AbortController();
+  seriesReleaseController = work;
   $("#series-release-panel").innerHTML = `<p class="muted">Loading normalized episode records…</p>`;
   try {
-    const data = await api(`/api/series/${entryId}`);
-    if (state.currentEntry?.id === entryId && $("#entry-dialog").open) renderSeriesReleases(data);
-  } catch (error) { if (state.currentEntry?.id === entryId && $("#entry-dialog").open) $("#series-release-panel").innerHTML = `<p class="message error">${esc(error.message)}</p>`; }
+    const data = await api(`/api/series/${entryId}`, {signal: work.signal});
+    if (work.signal.aborted || state.currentEntry?.id !== entryId || !$("#entry-dialog").open) return;
+    renderSeriesReleases(data, {fromFetch: true});
+  } catch (error) {
+    if (error.name !== "AbortError" && state.currentEntry?.id === entryId && $("#entry-dialog").open) {
+      $("#series-release-panel").innerHTML = `<p class="message error">${esc(error.message)}</p>`;
+    }
+  } finally { if (seriesReleaseController === work) seriesReleaseController = null; }
 }
 
 async function followCurrentSeries() {
@@ -3771,7 +2773,7 @@ async function loadRecommendationResults(runId, {updateProgress = true, clearSta
   try {
     const [envelope, lists] = await Promise.all([
       api(`/api/v1/recommendation-runs/${encodeURIComponent(runId)}/results`),
-      api("/api/lists?sort=name&direction=asc").catch(() => state.recommendationLists || [])
+      api("/api/list-summaries?sort=name&direction=asc").catch(() => state.recommendationLists || [])
     ]);
     state.recommendationLists = Array.isArray(lists) ? lists : [];
     const rendered = renderRecommendationResults(envelope);
@@ -4107,58 +3109,6 @@ function openRecommendationSearch(button) {
   $("#search-type").value = ["movie", "tv", "anime"].includes(button.dataset.mediaType) ? button.dataset.mediaType : "";
   $("#search-input").value = button.dataset.title || "";
   $("#search-input").dispatchEvent(new Event("input", {bubbles: true}));
-}
-
-function rankingHtml(row) {
-  rememberDisplayEntry(row.entry);
-  const entry = row.entry;
-  const item = entry.catalog_item;
-  const title = item.canonical_title;
-  const technical = row.technical_score != null;
-  const delta = technical ? Number(row.technical_score) - Number(row.personal_rating) : 0;
-  const direction = delta > 0.045 ? "higher" : delta < -0.045 ? "lower" : "same";
-  const evidenceLabels = {base: "Not refined", developing: "Developing evidence", supported: "Supported", well_supported: "Well supported"};
-  const evidence = row.refined ? (evidenceLabels[row.evidence_level] || row.evidence_level) : "Not refined";
-  const mediaArtwork = safeImageUrl(entryPoster(item));
-  return `<article class="ranking-tile" data-entry="${entry.id}" data-media-hue="${titleHue(title)}"${mediaArtwork ? ` data-media-art="${esc(mediaArtwork)}"` : ""} style="--media-hue:${titleHue(title)}" aria-label="${esc(translatedText(`Rank ${row.rank}, ${title}`))}">
-    <span class="ranking-position" aria-hidden="true">${row.rank}</span>
-    ${imageHtml(entryPoster(item), title, "poster", interfaceCopy(`Poster for ${title}`, `Affiche de ${title}`))}
-    <div class="ranking-copy"><h3 translate="no">${esc(title)}</h3><p class="entry-meta">${esc(item.release_year || translatedText("Year unknown"))} · ${esc(mediaLabel(item.media_type))}</p></div>
-    <div class="ranking-scores ${technical ? direction : "personal"}">${technical ? `<span><small>${esc(translatedText("Your rating"))}</small><strong>${formatRating(row.personal_rating)}</strong></span><span class="technical-score"><small>${esc(translatedText("Technical"))}</small><strong>${formatRating(row.technical_score)}</strong><em>${direction === "same" ? esc(translatedText("No change")) : `${delta > 0 ? "▲" : "▼"} ${formatRating(Math.abs(delta))}`}</em></span>` : `<span><small>${esc(translatedText("Your rating"))}</small><strong>${formatRating(row.personal_rating)}</strong></span>`}</div>
-    <div class="ranking-footer">${technical ? `<div class="ranking-evidence"><span class="chip evidence-chip ${row.refined ? "" : "unrefined"}">${esc(translatedText(evidence))}</span>${row.comparison_count ? `<span class="muted">${esc(countText(row.comparison_count, "comparison", "comparisons", "comparaison", "comparaisons"))}</span>` : ""}</div>` : `<span></span>`}<button type="button" class="quiet media-info-button" data-ranking-details aria-label="${esc(interfaceCopy(`Information about ${title}`, `Informations sur ${title}`))}" title="${esc(interfaceCopy("More information", "Plus d’informations"))}"><svg aria-hidden="true"><use href="#icon-info"></use></svg></button></div>
-  </article>`;
-}
-
-async function loadRankings() {
-  const container = $("#rankings-list");
-  container.setAttribute("aria-busy", "true");
-  container.innerHTML = librarySkeletons();
-  showMessage($("#rankings-state"), interfaceCopy("Loading rankings…", "Chargement des classements…"));
-  try {
-    const settings = await api("/api/settings/general");
-    state.advancedRatingsEnabled = Boolean(settings.advanced_ratings_enabled);
-    if (!state.advancedRatingsEnabled) state.rankingMode = "personal";
-    const modeControl = $("#rankings-mode-control");
-    modeControl.hidden = !state.advancedRatingsEnabled;
-    $("#refine-rankings").hidden = !state.advancedRatingsEnabled;
-    $("#technical-score-help").hidden = !state.advancedRatingsEnabled || state.rankingMode !== "technical";
-    $("#rankings-technical-mode").checked = state.rankingMode === "technical";
-    const params = new URLSearchParams({mode: state.rankingMode, show_all: "true"});
-    const form = new FormData($("#rankings-filter-form"));
-    for (const [key, value] of form.entries()) if (String(value).trim()) params.set(key, String(value).trim());
-    const data = await api(`/api/rankings?${params}`);
-    state.rankingsLoaded = true;
-    container.innerHTML = data.items.length ? data.items.map(rankingHtml).join("") : `<div class="empty-state"><span class="empty-monogram" aria-hidden="true">PMT</span><h3>${interfaceCopy("No rated titles yet", "Aucun titre noté")}</h3><p>${interfaceCopy("Add a personal rating to any Library title to begin your ranking.", "Ajoutez une note personnelle à un titre de la bibliothèque pour commencer votre classement.")}</p></div>`;
-    $("#rankings-help").textContent = state.rankingMode === "technical"
-      ? interfaceCopy("Technical order stays anchored to your 1–10 ratings, then applies small bounded adjustments from completed assessments and comparisons.", "L’ordre technique reste ancré à vos notes de 1 à 10, puis applique de petits ajustements limités issus des questionnaires et comparaisons terminés.")
-      : interfaceCopy("Ranked directly by your personal 1–10 rating. Ties use a stable title order.", "Classement direct selon votre note personnelle de 1 à 10. Les égalités utilisent un ordre stable par titre.");
-    showMessage($("#rankings-state"), countText(data.total, "rated title", "rated titles", "titre noté", "titres notés"));
-    $$("[data-ranking-details]", container).forEach(button => button.addEventListener("click", () => openEntry(button.closest("[data-entry]").dataset.entry)));
-    bindPosterFallbacks(container);
-  } catch (error) {
-    container.innerHTML = "";
-    showMessage($("#rankings-state"), error.message, true);
-  } finally { container.setAttribute("aria-busy", "false"); }
 }
 
 async function ensureRatingRubric(version = null) {
@@ -4634,9 +3584,28 @@ function syncSavedEntryTracking(updated) {
   updateEntrySaveState();
 }
 
+let entryOpenRequest = null;
 async function openEntry(id, initialTab = "details", {ratingReview = false} = {}) {
+  entryOpenRequest?.abort();
+  const work = new AbortController(); entryOpenRequest = work;
+  const dialog = $("#entry-dialog"), cached = entrySnapshots.get(id);
+  const loading = $("#entry-loading");
+  dialog.setAttribute("aria-busy", "true");
+  $("#entry-dialog-title").textContent = cached?.catalog_item.canonical_title || translatedText("Entry details");
+  $("#entry-community-score").hidden = true;
+  $(".entry-dialog-shell", dialog).hidden = true;
+  $(".dialog-footer", dialog).hidden = true;
+  $("#entry-episodes-sidecar").hidden = true;
+  dialog.classList.remove("has-episode-sidecar", "has-media-art");
+  loading.hidden = false;
+  loading.innerHTML = `${cached ? imageHtml(entryPoster(cached.catalog_item), cached.catalog_item.canonical_title, "poster") : ""}<p role="status">${esc(translatedText("Loading…"))}</p>`;
+  openDialog(dialog);
   try {
-    const entry = await api(`/api/entries/${id}`);
+    const entry = await api(`/api/entries/${id}`, {signal: work.signal});
+    if (work.signal.aborted || !dialog.open) return;
+    loading.hidden = true;
+    $(".entry-dialog-shell", dialog).hidden = false;
+    $(".dialog-footer", dialog).hidden = false;
     state.ratingReviewMode = ratingReview;
     state.currentEntry = entry;
     const item = entry.catalog_item;
@@ -4725,7 +3694,8 @@ async function openEntry(id, initialTab = "details", {ratingReview = false} = {}
     void loadEntryTranslation(entry);
     if (initialTab === "metadata" && !verifiedIdentity) findEntryMetadata();
     if (episodic) void loadEntryReleases();
-  } catch (error) { toast(error.message); }
+  } catch (error) { if (error.name !== "AbortError") loading.innerHTML = `<p class="error" role="status">${esc(error.message)}</p>`; }
+  finally { if (entryOpenRequest === work) dialog.setAttribute("aria-busy", "false"); }
 }
 
 let entryTranslationRevision = 0;
@@ -4833,6 +3803,7 @@ async function saveArtworkSelection(posterUrl) {
 }
 
 async function saveEntry(event) {
+  const before = state.currentEntry;
   event.preventDefault();
   const edit = entryEdit;
   // Also guard keyboard/programmatic submits and repeated clicks while saving.
@@ -4857,7 +3828,11 @@ async function saveEntry(event) {
     state.activeShowsLoaded = false;
     state.rankingsLoaded = false;
     state.listsLoaded = false;
-    if (state.view === "library") await loadLibrary({preserveScroll: true, focusEntryId: id, showSkeleton: false});
+    if (state.view === "library") {
+      const affectsOrder = !before || ["status", "personal_rating", "watched_date", "genre_additions", "genre_removals", "subgenre_additions", "subgenre_removals", ...(state.sort === "favorites" ? ["is_favorite"] : [])].some(key => JSON.stringify(before[key]) !== JSON.stringify(saved[key]));
+      if (affectsOrder) await loadLibrary({preserveScroll: true, focusEntryId: id, showSkeleton: false});
+      else { state.libraryLoaded = true; $$("#library .entry-card").filter(card => card.dataset.entry === id).forEach(card => replaceEntryCard(card, saved, "[data-details]")); }
+    }
     else if (state.view === "currently_watching") await loadCurrentlyWatching();
     else if (state.view === "active_shows") await loadActiveShows();
     else if (state.view === "rankings") await loadRankings();
@@ -4903,12 +3878,15 @@ async function findEntryMetadata() {
     if (query.length < 1) throw new Error("Enter a title.");
     const type = $("#entry-metadata-type").value;
     state.metadataSearchController?.abort();
-    state.metadataSearchController = new AbortController();
-    const data = await api(`/api/search?q=${encodeURIComponent(query)}${type ? `&media_type=${type}` : ""}`, {signal: state.metadataSearchController.signal});
+    const work = new AbortController();
+    state.metadataSearchController = work;
+    await window.PMTMetadataSearch(query, type, {signal: work.signal, onUpdate: data => {
+    if (work.signal.aborted || state.currentEntry?.id !== entry.id) return;
     const warnings = data.warnings?.length ? `<p class="hint">${esc(data.warnings.join(" "))}</p>` : "";
-    container.innerHTML = warnings + (data.results.length ? data.results.slice(0, 15).map((result, index) => `<div class="metadata-result">${imageHtml(result.poster_url, result.title)}<span><strong>${esc(result.title)}</strong>${result.original_title && result.original_title !== result.title ? `<small>${esc(result.original_title)}</small>` : ""}<small class="muted">${esc(result.year || translatedText("Year unknown"))} · ${esc(mediaLabel(result.media_type))}${result.provider_format ? ` · ${esc(providerFormatLabel(result.provider_format))}` : ""} · ${esc(result.provider.replaceAll("_", " "))}</small>${result.overview ? `<small>${esc(result.overview.slice(0, 180))}</small>` : ""}</span><button type="button" data-metadata-result="${index}">Attach this</button></div>`).join("") : `<p class="muted">No matches. Edit the title, search all types, or keep the current manual metadata.</p>`);
-    $$("[data-metadata-result]", container).forEach(button => button.addEventListener("click", () => applyEntryMetadata(data.results[Number(button.dataset.metadataResult)])));
+    container.innerHTML = (!data.complete ? `<p role="status">${esc(translatedText("Searching…"))} ${data.completed}/${data.total}</p>` : "") + warnings + (data.results.length ? data.results.slice(0, 15).map((result, index) => `<div class="metadata-result">${imageHtml(result.poster_url, result.title)}<span><strong>${esc(result.title)}</strong>${result.original_title && result.original_title !== result.title ? `<small>${esc(result.original_title)}</small>` : ""}<small class="muted">${esc(result.year || translatedText("Year unknown"))} · ${esc(mediaLabel(result.media_type))}${result.provider_format ? ` · ${esc(providerFormatLabel(result.provider_format))}` : ""} · ${esc(result.provider.replaceAll("_", " "))}</small>${result.overview ? `<small>${esc(result.overview.slice(0, 180))}</small>` : ""}</span><button type="button" data-metadata-result="${index}">Attach this</button></div>`).join("") : `<p class="muted">No matches. Edit the title, search all types, or keep the current manual metadata.</p>`);
+    $$("[data-metadata-result]", container).forEach(button => button.addEventListener("click", () => { work.abort(); applyEntryMetadata(data.results[Number(button.dataset.metadataResult)]); }));
     bindPosterFallbacks(container);
+    }});
   } catch (error) { if (error.name !== "AbortError") container.innerHTML = `<p class="message error">${esc(error.message)}</p>`; }
 }
 
@@ -7265,7 +6243,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#list-detail-title-search").addEventListener("input", event => {
     $("#list-detail-add-form [name='entry_id']").value = "";
     $("#list-detail-add-form button[type='submit']").disabled = true;
-    renderListTitleOptions(event.currentTarget.value);
+    clearTimeout(listPickerTimer);
+    listPickerRequest?.abort();
+    const query = event.currentTarget.value;
+    listPickerTimer = setTimeout(() => renderListTitleOptions(query), 200);
   });
   $("#list-detail-title-search").addEventListener("keydown", event => {
     const options = $("#list-detail-title-options");
@@ -7507,14 +6488,15 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#refine-rankings").addEventListener("click", openRefinementScope);
   $$('[data-refinement-scope]').forEach(button => button.addEventListener("click", () => startRefinement(button.dataset.refinementScope)));
   $("#rankings-technical-mode").addEventListener("change", event => {
+    state.rankingPage = 1;
     state.rankingMode = event.currentTarget.checked ? "technical" : "personal";
     state.rankingsLoaded = false;
     loadRankings();
   });
-  $("#rankings-filter-form").addEventListener("submit", event => { event.preventDefault(); state.rankingsLoaded = false; loadRankings(); });
+  $("#rankings-filter-form").addEventListener("submit", event => { event.preventDefault(); state.rankingPage = 1; state.rankingsLoaded = false; loadRankings(); });
   $$("#rankings-filter-form input, #rankings-filter-form select").forEach(control => control.addEventListener(control.type === "search" ? "input" : "change", () => {
     clearTimeout(state.rankingsTimer);
-    state.rankingsTimer = setTimeout(() => { state.rankingsLoaded = false; loadRankings(); }, 180);
+    state.rankingsTimer = setTimeout(() => { state.rankingPage = 1; state.rankingsLoaded = false; loadRankings(); }, 180);
   }));
   $$('[data-insight-period]').forEach(button => button.addEventListener("click", () => {
     state.insightsFilters.period = button.dataset.insightPeriod;
@@ -7576,7 +6558,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("close", hideHelpTooltip, true);
   window.addEventListener("resize", hideHelpTooltip);
   document.addEventListener("click", async event => {
-    if (!event.target.closest("#list-detail-add-form")) closeListTitleOptions();
+    const listForm = $("#list-detail-add-form");
+    if (!event.target.closest("#list-detail-add-form") && !(listForm && event.composedPath?.().includes(listForm))) closeListTitleOptions();
     const menu = $(".export-menu");
     if (menu?.open && !menu.contains(event.target)) menu.open = false;
     const exportLink = event.target.closest("a[href^='/api/exports/']");

@@ -267,9 +267,10 @@ jobs:
         with:
           generate_release_notes: false
           body: |
-            - **Native macOS host:** compiled `Swift/AppKit` + `WKWebView` Apple Silicon host replacing `PyWebView`/`PyObjC` (`56.5 MB` bundle vs `58.4 MB`).
-            - **Startup & render benchmarks (`0 / 500 / 5,000` entries vs. v3.2.0):** warm core ready in `560.5 / 583.1 / 856.3 ms` (**44–45% faster** than `1000.6 / 1061.8 / 1561.9 ms`); warm schema check `94.4 → 3.9 ms`; warm taxonomy refresh `267.6 → 43.1 ms`; artwork decode `29.1 / 35.9 → 16.7 / 21.8 ms`.
-            - **UI & host reliability:** fixed modal dialog `pointer-events` lockups, matched `28pt` macOS drag clearance, unhid closed windows for menu/quit prompts, persisted local UI/workspace prefs, and silenced the recurring Library metadata-fill banner.
+            - **Faster browsing:** Lists, Rankings and Insights load less data; collection switches preserve your place.
+            - **Quicker metadata and artwork:** progressive search results, smaller cover images and better caching.
+            - **More reliable UI:** fixes for Books layouts, language switching and simultaneous recommendation requests.
+            - **Maintenance:** updated the file-locking dependency to its security-patched version.
 
             <sub>Account/playback connections remain unavailable; saved records are retained.</sub>
 

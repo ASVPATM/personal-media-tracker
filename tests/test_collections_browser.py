@@ -24,6 +24,7 @@ def page(browser_server, request):
             data={
                 "onboarding_complete": True,
                 "interface_language": "en",
+                "workspace": "screen",
                 "media_artwork_tint": False,
                 "media_artwork_full_color": False,
                 "artwork_reveal": False,

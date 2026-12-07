@@ -31,7 +31,15 @@ stable_docs = [
 deny = [
   ".git", ".venv", "venv", "node_modules", ".env", ".env.*",
   "*.pem", "*.key", "*.p12", "*.pfx", "*credentials*", "*secret*",
-  "dist", "build", "__pycache__",
+  "dist", "build", "release", "native/macos/.build", "__pycache__", ".pytest_cache", ".ruff_cache",
+  ".pmt-flow", ".project-flow", ".private", "data", "cache", "output", "tmp",
+  "test-results", "playwright-report",
+  "docs/screenshots", "packaging/icons", "tools/pmt_flow/sample_catalog.json",
+  "*.png", "*.jpg", "*.jpeg", "*.icns", "*.pdf", "*.sqlite3", "*.sqlite3-*", "*.db",
+  "uv.lock", "metrics*.json", "pmt-change-handoff-*.md", "project-change-handoff-*.md",
+  "docs/IOS_PRODUCT_SPLIT_MONETIZATION_AND_INTEGRATION_PLAN.md",
+  "docs/IOS_APP_IMPLEMENTATION_GUIDE.md",
+  "docs/APPLE_PRIORITY_9_STABILIZATION_BEFORE_CLOUDKIT.md",
 ]
 
 [tests]

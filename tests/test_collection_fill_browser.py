@@ -161,7 +161,7 @@ def test_pagination_stays_visible_and_navigation_wins_over_background_fill(page,
     page.locator('button[data-workspace="screen"]').click()
     hold_previous = False
     page.locator(f'button[data-workspace="{domain}"]').click()
-    playwright_api.expect(nav.locator('[aria-current="page"]')).to_have_text("1")
+    playwright_api.expect(nav.locator('[aria-current="page"]')).to_have_text("3")
     open_maintenance(page, domain)
     playwright_api.expect(page.locator("#collection-fill-summary")).to_contain_text("2 / 3")
     count_before = len(calls)

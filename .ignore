@@ -1,0 +1,39 @@
+# Search and file-finder excludes for coding agents and ripgrep (.ignore).
+# Does not change git tracking, pytest collection, ruff checks, or project-flow.toml.
+.pmt-flow/
+.project-flow/
+.private/
+release/
+dist/
+build/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+data/
+cache/
+output/
+tmp/
+test-results/
+playwright-report/
+docs/screenshots/
+packaging/icons/
+tools/pmt_flow/sample_catalog.json
+*.png
+*.jpg
+*.jpeg
+*.icns
+*.pdf
+*.sqlite3
+*.sqlite3-*
+*.db
+uv.lock
+metrics*.json
+pmt-change-handoff-*.md
+project-change-handoff-*.md
+# Stopped iOS sister-project plans (not active desktop/backend scope)
+docs/IOS_PRODUCT_SPLIT_MONETIZATION_AND_INTEGRATION_PLAN.md
+docs/IOS_APP_IMPLEMENTATION_GUIDE.md
+docs/APPLE_PRIORITY_9_STABILIZATION_BEFORE_CLOUDKIT.md
+
+/native/macos/.build/

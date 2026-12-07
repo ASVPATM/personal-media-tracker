@@ -19,7 +19,7 @@ if parsed.forwardCLIOnly {
 let appVersion =
     (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
     ?? ProcessInfo.processInfo.environment["PMT_APP_VERSION"]
-    ?? "3.2.1"
+    ?? "3.2.2"
 
 MainActor.assumeIsolated {
     let application = NSApplication.shared

@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import hashlib
+import io
 import os
 import re
 import time
@@ -13,6 +14,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from fastapi import HTTPException, Response
+from PIL import Image
 
 from watchtracker.music.schemas import normalize_artwork
 from watchtracker.services.artwork_palette import provider_image_url, public_host
@@ -254,6 +256,38 @@ class CollectionArtworkCache:
                         entries.append((path, path.stat()))
         return entries
 
+    async def thumbnail(self, data, width=480):
+        if not hasattr(self, "thumbnails"):
+            self.thumbnails = OrderedDict()
+            self.thumbnail_bytes = 0
+        key = (hashlib.sha256(data).hexdigest(), width)
+        if key in self.thumbnails:
+            self.metrics["thumbnail_hits"] += 1
+            self.thumbnails.move_to_end(key)
+            return self.thumbnails[key]
+
+        def resize():
+            with Image.open(io.BytesIO(data)) as source:
+                if max(source.size) <= width:
+                    return data
+                source.thumbnail((width, width), Image.Resampling.LANCZOS)
+                output = io.BytesIO()
+                source.convert("RGB").save(output, "JPEG", quality=85, optimize=True)
+                return output.getvalue()
+
+        async with self.limit:
+            # Another visible tile may have completed the same cover while queued.
+            if key in self.thumbnails:
+                return self.thumbnails[key]
+            result = await asyncio.to_thread(resize)
+            self.thumbnails[key] = result
+            self.thumbnail_bytes += len(result)
+            self.metrics["thumbnail_encodes"] += 1
+            while self.thumbnail_bytes > 4 * 1024 * 1024 or len(self.thumbnails) > 64:
+                _, removed = self.thumbnails.popitem(last=False)
+                self.thumbnail_bytes -= len(removed)
+            return result
+
     async def diagnostics(self):
         entries = await asyncio.to_thread(self.inventory)
         return {
@@ -279,6 +313,9 @@ class CollectionArtworkCache:
         self.pending.clear()
         self.memory.clear()
         self.memory_bytes = 0
+        if hasattr(self, "thumbnails"):
+            self.thumbnails.clear()
+            self.thumbnail_bytes = 0
         self.failures.clear()
 
         def remove():
@@ -313,6 +350,11 @@ async def artwork_response(row, request, domain):
         raise HTTPException(
             404, "The catalog artwork is unavailable. You can choose another image."
         )
+    width = request.query_params.get("w")
+    if width is not None:
+        if width not in {"320", "480", "800"}:
+            raise HTTPException(422, "Unsupported artwork size.")
+        data = await request.app.state.collection_artwork.thumbnail(data, int(width))
     # Revalidate the cached bytes, not just the URL: a provider can replace an
     # image at the same URL. Stale bytes may be served during background refresh;
     # the next revalidation receives the new ETag if the content changed.

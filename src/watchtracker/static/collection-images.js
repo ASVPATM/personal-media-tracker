@@ -1,7 +1,10 @@
 /* Bounded image listeners, fallbacks and visible-first artwork. */
 window.PMTCollectionImages = {create({html, icon}) {
   const boundCoverImages = new WeakSet(), boundRevealCards = new WeakSet();
-  function cover(url, title, fallbacks = []) {
+  function cover(url, title, fallbacks = [], {thumbnail = false} = {}) {
+    if (thumbnail && /^\/api\/(music\/albums|books\/entries)\//.test(url || "")) {
+      const sized = new URL(url, location.origin); sized.searchParams.set("w", "480"); url = sized.pathname + sized.search;
+    }
     return `<span class="music-cover">${icon("music")}${url ? `<img src="${html(url)}" alt="${html(title)}" loading="lazy" decoding="async" data-artwork-fallbacks="${html(JSON.stringify(fallbacks.slice(0, 3)))}" referrerpolicy="no-referrer">` : ""}</span>`;
   }
   function images(root) {

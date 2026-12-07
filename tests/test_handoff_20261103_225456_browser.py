@@ -42,6 +42,7 @@ def screen_entry(page, server, **values):
     page.reload(wait_until="networkidle")
     page.locator(f'[data-entry="{row["id"]}"] [data-details]').click()
     expect(page.locator("#entry-dialog")).to_be_visible()
+    expect(page.locator("#entry-dialog")).to_have_attribute("aria-busy", "false")
     return row
 
 

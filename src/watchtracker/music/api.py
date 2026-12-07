@@ -377,20 +377,16 @@ def delete_list(identifier: UUID, session: SessionDep, version: int = Query(ge=1
 
 @router.get("/api/music/insights")
 def insights(session: SessionDep):
-    rows = list(
-        session.scalars(
-            album_query(session).options(
-                load_only(
-                    MusicAlbum.rating,
-                    MusicAlbum.artist,
-                    MusicAlbum.favorite,
-                    MusicAlbum.status,
-                    MusicAlbum.genres,
-                    MusicAlbum.year,
-                )
-            )
+    rows = session.execute(
+        album_query(session).with_only_columns(
+            MusicAlbum.rating,
+            MusicAlbum.artist,
+            MusicAlbum.favorite,
+            MusicAlbum.status,
+            MusicAlbum.genres,
+            MusicAlbum.year,
         )
-    )
+    ).all()
     ratings = [row.rating for row in rows if row.rating is not None]
     return {
         "total": len(rows),

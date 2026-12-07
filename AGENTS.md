@@ -9,6 +9,15 @@
 - For external work, use the relevant `.localdev/runtime/sessions/SESSION-*.md` handoff.
   Plans are provisional; inspect current source and adapt them. No other generated docs are required.
 
+## Codebase context budget & navigation
+
+To keep cloud-model and `localdev-mlx` sessions fast and within context limits (`.localdev/config.toml`: `worker_chars = 70000`, `max_file_chars = 100000`):
+
+- **Never read large monoliths in full** (`src/watchtracker/static/app.js` ~505 KB / 7,649 lines, `styles.css` ~176 KB, `app.py` ~163 KB / 4,046 lines, `locales/*.js`, `index.html` ~133 KB, `music.js` ~119 KB, `models.py` ~105 KB, `tests/test_recommendations.py` ~122 KB, `tests/test_browser_e2e.py` ~105 KB). Locate symbols with `grep`/`rg -n` first and read targeted `<=150`-line ranges.
+- **Route map (`src/watchtracker/app.py`)**: lifespan L628–701 · health/capabilities/recommendations L943–1174 · auth/setup L1175–1600 · metadata/settings/backups/updates L1764–2545 · ratings L2546–2700 · entries L2896–3040 · sync/device L3041–3344 · artwork/lists/notifications L3345–3724 · stats/insights/imports/exports L3765–3994.
+- **UI map (`src/watchtracker/static/app.js`)**: i18n L1–990 · DOM/API helpers L992–1603 · theme/appearance/background L1604–2166 · library/cards L2167–2673 · lists/active shows L2674–3413 · recommendations L3414–4163 · ratings L4164–4623 · metadata/insights/imports L4624–5605 · device/settings/native host commands L5606–7649. Standalone native modules live in `native-host.js`, `native-dialogs.js`, `theme-init.js`, `surfaces.css`, `music.js`, `media-tiles.js`.
+- **Do not scan runtime/evidence/stopped-plan bloat**: `.pmt-flow/`, `.project-flow/`, `.private/`, `docs/screenshots/`, `docs/IOS_*.md`, `pmt-change-handoff-*.md`, `project-change-handoff-*.md`, `tools/pmt_flow/sample_catalog.json`, `uv.lock`, and `*.png` are excluded via `.ignore` and `.localdev/config.toml` `[paths] deny`.
+
 ## LocalDev Flow integration
 
 <!-- localdev-mlx:flow-integration -->

@@ -6,12 +6,13 @@ from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from watchtracker.authorization import Principal, current_user_id
 from watchtracker.models import (
+    CatalogItem,
     RatingAssessment,
     RatingComparison,
     RatingRefinementRun,
@@ -865,6 +866,87 @@ class AdvancedRankingService:
                 return False
         return True
 
+    def _personal_page(
+        self, *, page, page_size, show_all, media_type, status, genre, year_min, year_max, q
+    ):
+        filters = [
+            WatchEntry.user_id == self.user_id,
+            WatchEntry.deleted_at.is_(None),
+            WatchEntry.personal_rating.is_not(None),
+        ]
+        if media_type:
+            filters.append(CatalogItem.media_type == media_type)
+        if status:
+            filters.append(WatchEntry.status == status)
+        if year_min is not None:
+            filters.append(CatalogItem.release_year >= year_min)
+        if year_max is not None:
+            filters.append(CatalogItem.release_year <= year_max)
+        if q:
+            needle = normalize_title(q)
+            filters.append(
+                or_(
+                    CatalogItem.normalized_title.startswith(needle, autoescape=True),
+                    CatalogItem.normalized_title.contains(" " + needle, autoescape=True),
+                )
+            )
+        if genre:
+            # Effective user genre overrides need exact semantics on both SQLite and PostgreSQL.
+            candidates = self.session.execute(
+                select(
+                    WatchEntry.id,
+                    CatalogItem.normalized_genres,
+                    CatalogItem.inferred_subgenres,
+                    WatchEntry.genre_additions,
+                    WatchEntry.genre_removals,
+                    WatchEntry.subgenre_additions,
+                    WatchEntry.subgenre_removals,
+                )
+                .join(CatalogItem)
+                .where(*filters)
+            )
+            needle = genre.strip().casefold()
+            ids = [
+                row.id
+                for row in candidates
+                if any(
+                    needle in value.casefold()
+                    for value in [
+                        *effective_values(
+                            row.normalized_genres or [],
+                            row.genre_additions or [],
+                            row.genre_removals or [],
+                        ),
+                        *effective_values(
+                            row.inferred_subgenres or [],
+                            row.subgenre_additions or [],
+                            row.subgenre_removals or [],
+                        ),
+                    ]
+                )
+            ]
+            filters.append(WatchEntry.id.in_(ids))
+        base = select(WatchEntry).join(CatalogItem).where(*filters)
+        total = self.session.scalar(select(func.count()).select_from(base.subquery())) or 0
+        page = 1 if show_all else min(page, max(1, math.ceil(total / page_size)))
+        statement = base.order_by(
+            WatchEntry.personal_rating.desc(), CatalogItem.normalized_title, WatchEntry.id
+        )
+        if not show_all:
+            statement = statement.offset((page - 1) * page_size).limit(page_size)
+        statement = statement.options(
+            selectinload(WatchEntry.catalog_item).selectinload(CatalogItem.external_identities)
+        )
+        rows = [
+            {
+                "entry": entry,
+                "personal_rating": float(entry.personal_rating),
+                "rewatch_count": entry.rewatch_count,
+            }
+            for entry in self.session.scalars(statement)
+        ]
+        return rows, total, page
+
     def rankings(
         self,
         *,
@@ -879,32 +961,26 @@ class AdvancedRankingService:
         year_max: int | None = None,
         q: str | None = None,
     ) -> dict[str, Any]:
-        rows = self.calculate()
-        if not advanced:
-            rows.sort(
-                key=lambda row: (
-                    -row["personal_rating"],
-                    row["entry"].catalog_item.normalized_title,
-                    row["entry"].id,
-                )
+        filters = dict(
+            media_type=media_type,
+            status=status,
+            genre=genre,
+            year_min=year_min,
+            year_max=year_max,
+            q=q,
+        )
+        if advanced:
+            filtered = [row for row in self.calculate() if self._matches(row, **filters)]
+            total = len(filtered)
+            page = 1 if show_all else min(page, max(1, math.ceil(total / page_size)))
+            start = (page - 1) * page_size
+            page_rows = filtered if show_all else filtered[start : start + page_size]
+        else:
+            page_rows, total, page = self._personal_page(
+                page=page, page_size=page_size, show_all=show_all, **filters
             )
-        filtered = [
-            row
-            for row in rows
-            if self._matches(
-                row,
-                media_type=media_type,
-                status=status,
-                genre=genre,
-                year_min=year_min,
-                year_max=year_max,
-                q=q,
-            )
-        ]
-        total = len(filtered)
-        start = (page - 1) * page_size
+            start = (page - 1) * page_size
         items = []
-        page_rows = filtered if show_all else filtered[start : start + page_size]
         rank_start = 1 if show_all else start + 1
         for rank, row in enumerate(page_rows, start=rank_start):
             entry = row.pop("entry")

@@ -268,6 +268,9 @@ def test_transparency_is_live_persisted_and_data_pairs_adapt(page, browser_serve
     )
     page.locator("#open-settings").click()
     page.locator('[data-settings-tab="data"]').click()
+    page.evaluate(
+        "async () => { await state.settingsLoadPromise; await document.fonts.ready; }"
+    )
     settled(page.locator('[data-settings-panel="data"]'))
     expect(page.locator('#collection-export-scope option[value="screen"]')).to_have_text(
         "Screen"
@@ -275,10 +278,15 @@ def test_transparency_is_live_persisted_and_data_pairs_adapt(page, browser_serve
     pairs = page.locator(".data-settings-pair")
     for width in (1440, 390):
         page.set_viewport_size({"width": width, "height": 950})
+        settled(page.locator(".app-shell"))
         settled(page.locator('[data-settings-panel="data"]'))
         for i in range(2):
             children = pairs.nth(i).locator(":scope > section")
-            a, b = children.nth(0).bounding_box(), children.nth(1).bounding_box()
+            # One layout snapshot: separate browser calls can span a responsive
+            # sidebar transition and compare coordinates from different frames.
+            a, b = children.evaluate_all(
+                "elements => elements.map(e => { const r = e.getBoundingClientRect(); return {y: r.y, height: r.height}; })"
+            )
             if width == 1440:
                 assert abs(a["y"] - b["y"]) < 2
             else:
